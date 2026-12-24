@@ -1,0 +1,76 @@
+/*
+ * viewer/viewer.css — The sandboxed page inside a note or diagram window.
+ * Visual tokens come from ../theme.css so dropping in a new styleguide themes both notes and diagrams.
+ */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html:has(body:not(.solo)) { scrollbar-gutter: stable; } /* a diagram's height follows the width, so the width must not change when a scroll bar appears */
+body {
+  font: 14px/1.58 var(--font-body); color: var(--ink); background: var(--sheet);
+  overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+}
+main { padding: 14px 18px 26px; }
+main > :first-child { margin-top: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.025em; }
+h1 { font-size: 24px; } h2 { font-size: 20px; } h3 { font-size: 16.5px; } h4, h5, h6 { font-size: 14px; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.24; margin: 1.15em 0 0.4em; }
+p, ul, ol, blockquote, table, pre, figure { margin: 0 0 0.85em; }
+ul, ol { padding-left: 1.5em; }
+li.task { list-style: none; margin-left: -1.2em; }
+li.task input { margin: 0 0.45em 0 0; vertical-align: -1px; accent-color: var(--done); }
+a { color: var(--link); }
+[data-url] { cursor: pointer; text-decoration: underline; }
+blockquote { margin-left: 0; padding-left: 13px; border-left: 3px solid var(--accent); color: var(--soft); }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 1.2em 0; }
+code, pre { font-family: var(--font-mono); font-size: 12.5px; }
+code { background: var(--code); padding: 1px 5px; border-radius: var(--radius-sm); }
+pre { background: var(--code); padding: 11px 13px; overflow: auto; border-radius: var(--radius-sm); border: 1px solid var(--rule); line-height: 1.48; }
+pre code { padding: 0; background: none; border: 0; }
+table { border-collapse: collapse; display: block; overflow: auto; max-width: 100%; }
+th { background: var(--code); font-weight: 600; }
+th, td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left; vertical-align: top; }
+img { max-width: 100%; }
+.picture { color: var(--soft); }
+
+figure {
+  position: relative; background: var(--diagram-bg);
+  border: 1px solid var(--rule); border-radius: var(--radius-sm);
+}
+figure:empty { min-height: 60px; }
+.port { position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; outline-offset: -2px; }
+.port.moving { cursor: grabbing; }
+.stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.stage > * { display: block; max-width: none; }
+.drawn {
+  position: relative; width: max-content; margin: 0; padding: 14px 18px; overflow: visible;
+  background: var(--diagram-bg); color: var(--diagram-ink); border: 0;
+  font-family: Menlo, "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 14px; line-height: 1.18; white-space: pre; overflow-wrap: normal; border-radius: 0;
+}
+.tools {
+  position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 2px;
+  padding: 3px; background: var(--diagram-tools-bg); border: 1px solid var(--diagram-tools-border);
+  border-radius: var(--radius-md);
+}
+.tools button {
+  font: inherit; font-size: 12px; min-width: 26px; height: 24px; padding: 0 7px; border: 0;
+  border-radius: var(--radius-sm); background: none; color: var(--diagram-ink); cursor: pointer;
+}
+.tools button:hover { background: var(--diagram-tools-hover); }
+.level {
+  font: 500 11.5px/1 var(--font-mono); color: var(--soft);
+  min-width: 38px; text-align: center; font-variant-numeric: tabular-nums;
+}
+:focus-visible { outline: 2px solid var(--link); }
+.mended { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--note); background: var(--note-bg); border-bottom: 1px solid var(--rule); }
+.failed { padding: 12px 14px; background: var(--sheet); }
+.failed p { margin-bottom: 0.5em; }
+.failed .why { color: var(--note); }
+
+/* One diagram fills the window */
+.solo main { padding: 0; height: 100%; }
+.solo main > :not(.chosen) { display: none; }
+.solo .chosen { display: flex; flex-direction: column; height: 100%; margin: 0; border: 0; border-radius: 0; }
+.solo .chosen .port { flex: 1; min-height: 0; }
+.only .large { display: none; }
+@media (prefers-reduced-motion: no-preference) { .tools button { transition: background 0.12s; } }

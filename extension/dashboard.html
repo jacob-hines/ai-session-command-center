@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command Center</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="top">
+    <button id="toggleSide" type="button" data-tip="Show or hide the library" aria-expanded="true" aria-controls="side">Library</button>
+    <nav id="tabs" role="tablist" aria-label="Pages"></nav>
+    <button id="newPage" type="button" class="plain" data-tip="Create new page">New page</button>
+    <span class="grow"></span>
+    <button id="alerts" type="button" data-tip="Turn alerts on or off"></button>
+    <button id="toggleTheme" type="button" data-tip="Switch between dark and light">Dark</button>
+    <button id="openSettings" type="button" data-tip="Alerts, sounds, colors, shortcuts and backup">Settings</button>
+  </header>
+
+  <div class="shell">
+    <aside id="side" aria-label="Library">
+      <div id="kinds" role="tablist" aria-label="Library section">
+      </div>
+      <input id="find" type="search" placeholder="Search" aria-label="Search the library">
+      <ul id="library"></ul>
+      <div class="side-acts">
+        <button id="newItem" type="button" class="ib"></button>
+        <button id="newFolder" type="button" class="ib" data-tip="Create new folder" aria-label="Create new folder"></button>
+        <label id="upload" class="button ib" data-tip="Upload MD files"><input id="importFiles" type="file" accept=".md,.markdown,.mmd,.txt,.svg,text/*" multiple aria-label="Upload MD files"></label>
+      </div>
+      <button id="logo" type="button" class="plain"></button>
+    </aside>
+
+    <main>
+      <div class="tools" role="toolbar" aria-label="Add to this page">
+        <button id="addDiagram" type="button" class="primary" data-icon="diagramAdd" aria-label="Paste a diagram" data-tip="Create new diagram from pasted text"><span>Paste a diagram</span></button>
+        <button id="addBoard" type="button" data-icon="board" aria-label="Kanban board" data-tip="Add the Kanban board to this page"><span>Kanban board</span></button>
+        <button id="addNote" type="button" data-icon="noteAdd" aria-label="New note" data-tip="Create new note"><span>New note</span></button>
+        <button id="addSticky" type="button" data-icon="stickyAdd" aria-label="Sticky note" data-tip="Create new sticky note"><span>Sticky note</span></button>
+        <span class="grow"></span>
+        <button id="tidy" type="button" data-icon="tidy" aria-label="Tidy up" data-tip="Line up the windows in rows"><span>Tidy up</span></button>
+        <button id="editPage" type="button" data-icon="pencil" aria-label="Rename or delete page" data-tip="Rename or delete this page"><span>Rename or delete page</span></button>
+      </div>
+      <div id="desk" class="desk">
+        <div id="mat"></div>
+        <p id="nothing" hidden>This page is empty. Add the Kanban board, paste a diagram, or drag something here from the library.</p>
+      </div>
+      <div id="loud"></div>
+      <section id="paste" class="paste-dock" aria-label="Paste to MD" hidden></section>
+    </main>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script src="lib/diagram-source.js"></script>
+  <script type="module" src="dashboard/app.js"></script>
+</body>
+</html>
