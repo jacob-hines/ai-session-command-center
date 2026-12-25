@@ -1,24 +1,27 @@
 /**
  * dashboard/viewer-frame.js: the dashboard's side of the locked viewer (see viewer/viewer.js).
- * Nothing that comes back from the box is trusted: only five kinds of message are understood, and a link is
- * shown to you in full before it opens.
+ * Nothing that comes back from the box is trusted: only six kinds of message are understood, a link is
+ * shown to you in full before it opens, and a ticked box is no more than its number.
  */
 import { el, dialog } from "./ui.js";
 import { state } from "../lib/store.js";
 import { escape } from "./closing.js";
 
-const frames = new Map(); // the box's window -> { ready, text, pressed }
+const frames = new Map(); // the box's window -> { ready, text, pressed, ticked }
 let asking = false, colors = {};
 /** The colors picked in Settings, passed on to every box. */
 export function setViewerColors(next) { colors = next; }
 
-function show(f, box) { f.ready && f.text !== null && box.contentWindow?.postMessage({ type: "show", id: 1, text: f.text, theme: state.settings.theme, colors }, "*"); }
+function show(f, box) { f.ready && f.text !== null && box.contentWindow?.postMessage({ type: "show", id: 1, text: f.text, theme: state.settings.theme, colors, ticks: Boolean(f.ticked) }, "*"); }
 
-export function viewerFrame(text, pressed = () => {}) {
+/** ticked(nth, count): a box in the text was ticked, the nth of so many. Without it the boxes are only for looking at. */
+export function viewerFrame(text, pressed = () => {}, ticked = null) {
   const frame = el("iframe", { class: "viewer", src: "viewer/viewer.html", title: "Formatted view" });
-  const mine = { ready: false, text, frame, pressed };
+  const mine = { ready: false, text, frame, pressed, ticked };
   frame.addEventListener("load", () => frames.set(frame.contentWindow, mine));
-  return { frame, update(next) { if (mine.text !== next) { mine.text = next; show(mine, frame); } }, redraw: () => show(mine, frame) };
+  return { frame, update(next) { if (mine.text !== next) { mine.text = next; show(mine, frame); } }, redraw: () => show(mine, frame),
+    /** The text changed in a way the box already shows, so it isn't drawn again and doesn't jump. */
+    settle(next) { mine.text = next; } };
 }
 export function redrawAll() { for (const [w, f] of frames) if (f.frame.isConnected) show(f, f.frame); else frames.delete(w); }
 
@@ -32,6 +35,7 @@ addEventListener("message", async (e) => {
   }
   if (e.data.type === "shown") { f.frame.dataset.shown = String(Number(f.frame.dataset.shown || 0) + 1); f.frame.dataset.failed = String(Number(e.data.failed) || 0); }
   if (e.data.type === "pressed") f.pressed?.();
+  if (e.data.type === "tick" && Number.isInteger(e.data.nth) && Number.isInteger(e.data.count)) f.ticked?.(e.data.nth, e.data.count);
   if (e.data.type === "escape") escape(); // the cursor was in the box, so the page itself didn't get the key
   if (e.data.type === "link" && !asking) {
     let url; try { url = new URL(String(e.data.url)); } catch { return; }

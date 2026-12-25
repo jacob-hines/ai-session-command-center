@@ -16,6 +16,10 @@
  * github.com/voyager-crew/voyager, github.com/Contento-R/claude-code-web-archiver and, for the name of a Claude Code session,
  * github.com/m-mizutani/cctitle. No code from any of them is used here.
  * Codex on the web: no published source found, so it relies on the shared list. The automated tests don't open the real sites.
+ *
+ * GITHUB is different: no script runs in its pages. background.js looks only at a tab's address, title and icon, and GitHub changes
+ * the icon of an Action run's page while it works. If a run stays in "Idle", point at the time on its card: it names the icon it saw.
+ * The names of the icons were found in gist.github.com/tobbez/017bc8b455095f8e4b4f973b09d33ce2 (looked up on 25 December 2026).
  */
 (function (g) {
   "use strict";
@@ -45,6 +49,13 @@
       deep: true, working: [".send-button.stop"], buttons: ["[role=button]", "md-icon-button", "md-filled-icon-button", "md-filled-tonal-icon-button", "md-text-button", "md-filled-button", "md-filled-tonal-button", "md-outlined-button"] }
   ];
 
+  const GITHUB = {
+    id: "github", label: "GitHub", runLabel: "GitHub Actions", origin: "https://github.com",
+    run: "^/[^/]+/[^/]+/actions/runs/\\d+", // the page of one run, and everything under it
+    icons: [["working", "favicon[\\w-]*pending"], ["done", "favicon[\\w-]*success"], ["attention", "favicon[\\w-]*(?:failure|error)"]],
+    words: { working: "running", done: "passed", attention: "failed" }
+  };
+
   const find = (origin, path) => SITES.find((s) => s.origin === origin && (!s.path || new RegExp(s.path).test(path))) || null;
-  g.AISites = Object.freeze({ SITES, WORKING, WORKING_LABEL, APPROVAL, APPROVAL_IF_REFUSABLE, REFUSAL, find, origins: [...new Set(SITES.map((s) => s.origin))], isNewChat: (site, path) => new RegExp(site.newChat).test(path) });
+  g.AISites = Object.freeze({ SITES, GITHUB, WORKING, WORKING_LABEL, APPROVAL, APPROVAL_IF_REFUSABLE, REFUSAL, find, origins: [...new Set(SITES.map((s) => s.origin))], isNewChat: (site, path) => new RegExp(site.newChat).test(path) });
 })(globalThis);

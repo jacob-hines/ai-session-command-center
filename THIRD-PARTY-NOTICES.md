@@ -9,7 +9,9 @@ The extension includes two open-source libraries, unchanged. They draw the diagr
 
 Each contains smaller pieces by others. Every license is below in full. The files' fingerprints are in `extension/viewer/vendor/SOURCES.md`.
 
-The names that AI sites use in their own pages, in `extension/config/sites.js`, were looked up with the help of [Voyager](https://github.com/voyager-crew/voyager), [claude-code-web-archiver](https://github.com/Contento-R/claude-code-web-archiver), [gebridge-enterprise](https://github.com/kuratajr/gebridge-enterprise) and [gemini-enterprise-bridge](https://github.com/astrathezero/gemini-enterprise-bridge). No code from any of them is included.
+The names that AI sites use in their own pages, in `extension/config/sites.js`, were looked up with the help of [Voyager](https://github.com/voyager-crew/voyager), [claude-code-web-archiver](https://github.com/Contento-R/claude-code-web-archiver), [gebridge-enterprise](https://github.com/kuratajr/gebridge-enterprise) and [gemini-enterprise-bridge](https://github.com/astrathezero/gemini-enterprise-bridge). No code from any of them is included. The names of GitHub's status icons come from a public [user script](https://gist.github.com/tobbez/017bc8b455095f8e4b4f973b09d33ce2). None of its code or pictures is included either.
+
+**Sounds.** All built-in sounds are made by the extension's own code while they play ([`sounds.js`](extension/lib/sounds.js)). There is no sound file in this project, so there is nobody to credit. Sounds you add yourself stay in your own Chrome.
 
 ## Mermaid 13.0.0
 

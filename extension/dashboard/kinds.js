@@ -21,8 +21,23 @@ export function kindOf(item) {
 }
 /** The same question for part of a text, and just as safe to ask about anything. */
 export const holdsDiagram = (text) => { try { return DiagramSource.hasDiagram(text); } catch { return false; } };
+/**
+ * Ticks or unticks a box in a text. nth and count come from the locked viewer, so they are only believed if the text has as many
+ * boxes as the viewer says it drew. Then one character changes. Otherwise null: nothing is touched.
+ */
+export function tickBox(text, nth, count) {
+  const BOX = /^(?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+\[([ xX])\][ \t]/, spots = []; let fence = "", at = 0;
+  for (const line of text.split("\n")) {
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; } else if (f) fence = f;
+    else { const m = line.length < 5000 && BOX.exec(line); if (m) spots.push(at + m[0].length - 3); }
+    at += line.length + 1;
+  }
+  if (!Number.isInteger(nth) || spots.length !== count || nth < 0 || nth >= count) return null;
+  return text.slice(0, spots[nth]) + (text[spots[nth]] === " " ? "x" : " ") + text.slice(spots[nth] + 1);
+}
 /** A sticky note has no title of its own until you give it one, so its first line stands in. */
 export function titleOf(item) {
-  const first = item.body.split("\n").map((l) => l.replace(/^[\s#>*-]+/, "").trim()).find(Boolean) || "";
+  const first = item.body.split("\n").map((l) => l.replace(/^[\s#>*+-]+/, "").replace(/^\[[ xX]\]\s/, "").trim()).find(Boolean) || "";
   return item.title || (item.kind === "sticky" ? (first.length > 60 ? `${first.slice(0, 60)}…` : first) || "Empty sticky note" : "Untitled");
 }

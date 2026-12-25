@@ -3,12 +3,13 @@
  *
  * Rules it follows
  *   - A script inside an AI page may only say "working", "attention" or "idle". It can't read anything or give orders.
- *   - No access beyond the AI sites in manifest.json, no code run in pages on demand, no network.
+ *   - No access beyond the AI sites in manifest.json, and GitHub if you allow it in Settings. No code run in pages on demand, no network.
+ *   - On GitHub nothing runs in the page at all: this worker looks at the tab's address, title and icon.
  *   - Chrome stops this worker after about 30 idle seconds, so nothing important lives in a variable.
  */
 import "./config/sites.js";
-import { clean, firstPage, savedBy, SHAPE } from "./lib/store.js";
-const { AISites } = globalThis;
+import { clean, firstPage, savedBy, upgrade, SHAPE } from "./lib/store.js";
+const { AISites } = globalThis, { GITHUB } = AISites;
 
 const DASHBOARD = chrome.runtime.getURL("dashboard.html");
 // Scripts inside the AI pages must not be able to read what you saved.
@@ -22,7 +23,7 @@ const settings = async () => clean.settings((await chrome.storage.local.get("set
 let queue = Promise.resolve();
 function inTurn(work) { const run = queue.then(work, work); queue = run.catch(() => {}); return run; }
 
-/** chats: { [tabId]: { tabId, windowId, site, label, key, title, status, since, detail, seen, remindedAt, reminders } } */
+/** chats: { [tabId]: { tabId, windowId, site, label, key, title, status, since, detail, seen, remindedAt, reminders } }. A GitHub tab is one too, with `shown`: the icon it had */
 const withChats = (change) => inTurn(async () => {
   const { chats = {} } = await chrome.storage.session.get("chats");
   const before = JSON.stringify(chats);
@@ -87,11 +88,11 @@ async function alertFor(chat, kind) {
   if (quietNow(s)) return;
   const temp = { ...blank, ...(await temps())[chat.key] };
   if (temp.muted) return;
-  const site = AISites.SITES.find((x) => x.id === chat.site);
-  const sound = kind === "attention" ? s.sounds.needsAttention : kind === "reminder" ? s.sounds.reminder : s.sounds[site?.sound];
+  const site = AISites.SITES.find((x) => x.id === chat.site), github = chat.site === GITHUB.id;
+  const sound = kind === "reminder" ? s.sounds.reminder : github ? s.sounds[kind === "done" ? "githubDone" : "githubFailed"] : kind === "attention" ? s.sounds.needsAttention : s.sounds[site?.sound];
   if (sound && sound !== "none") await playSound(sound, s.volume);
   if (!s.desktop) return;
-  const what = { attention: "needs your OK", reminder: "is still waiting for you", done: "has finished" }[kind];
+  const what = { attention: github ? "failed" : "needs your OK", reminder: "is still waiting for you", done: github ? "passed" : "has finished" }[kind];
   const message = s.privateNotifications ? "Open Command Center to view." : chat.title + (temp.name ? `\n${temp.name.slice(0, 90)}` : "");
   chrome.notifications.create(`chat_${chat.tabId}_${Date.now()}`, {
     type: "basic", iconUrl: "icons/icon128.png", title: `${chat.label} ${what}`,
@@ -133,12 +134,60 @@ const fromPage = {
   },
   async SETTLING(_msg, sender) { setTimeout(() => ping(sender.tab.id), 3000); },
   /** The page is closing or reloading. A reload answers the ping a moment later and keeps its card. */
-  async GONE(_msg, sender) { const id = sender.tab.id; setTimeout(async () => { if (!(await ping(id, true))) forget(id); }, 4000); }
+  async GONE(_msg, sender) { const id = sender.tab.id; setTimeout(async () => { if (!(await stillThere(id, true))) forget(id); }, 4000); }
 };
 
 const forget = (tabId) => withChats(async (chats) => { if (chats[tabId]) await setTemp(`new:${tabId}`, blank); delete chats[tabId]; });
 const ping = (tabId, again = false) => chrome.tabs.sendMessage(tabId, { type: "PING", again }, { frameId: 0 }).then(() => true, () => false);
+/** Is this tab still what its card says? A chat's own script answers. GitHub has none, so there the tab's address is looked at. */
+async function stillThere(tabId, again) {
+  if ((await chrome.storage.session.get("chats")).chats?.[tabId]?.site !== GITHUB.id) return ping(tabId, again);
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!onGitHub(tab)) return ping(tabId, again);
+  await lookAtGitHub(tab);
+  return true;
+}
 const seen = (tabId) => withChats((chats) => { const c = chats[tabId]; if (c && !c.seen && ["attention", "done"].includes(c.status)) { c.seen = true; c.reminders = 0; } });
+
+/* ---------- GitHub ---------- */
+/** The address is only there if you allowed GitHub. Without that Chrome keeps it from the extension. */
+const onGitHub = (tab) => Boolean(tab?.url?.startsWith(`${GITHUB.origin}/`));
+async function lookAtGitHub(tab) {
+  const { github } = await settings(), path = new URL(tab.url).pathname, run = new RegExp(GITHUB.run).exec(path)?.[0];
+  if (github === "off" || (github === "runs" && !run)) return forgetGitHub(tab.id);
+  // A run keeps its card while you look at its jobs. Other pages share one card for as long as the tab stays in the same repository.
+  const key = GITHUB.origin + (run || path.split("/").slice(0, 3).join("/")), icon = tab.favIconUrl || "", name = /[^/?#]*(?=[?#]|$)/.exec(icon)?.[0].slice(0, 60) || "";
+  const status = run ? GITHUB.icons.find(([, re]) => new RegExp(re, "i").test(name))?.[0] || "" : "";
+  const due = await withChats((chats) => {
+    const old = chats[tab.id]?.key === key ? chats[tab.id] : null;
+    const c = chats[tab.id] = {
+      status: "parked", since: Date.now(), detail: "", seen: true, remindedAt: 0, reminders: 0, shown: null, ...(old || {}),
+      tabId: tab.id, windowId: tab.windowId, site: GITHUB.id, label: run ? GITHUB.runLabel : GITHUB.label, key, title: (tab.title || GITHUB.label).replace(/ · GitHub$/, "").slice(0, 200)
+    };
+    if (old && (!icon || (tab.status === "loading" && !status))) return null; // it is loading again: the icon follows in a moment
+    c.detail = GITHUB.words[status] || (run && icon ? `unknown:${name}` : "");
+    if (c.shown === status) return null; // nothing new, so a card you dragged elsewhere stays there
+    const was = c.shown; c.shown = status;
+    Object.assign(c, { status: status || "parked", since: Date.now(), remindedAt: 0, reminders: 0 });
+    // Only a run that was going on while its page was open is news. One that had ended before you opened it isn't.
+    const news = was === "working" && ["done", "attention"].includes(status); c.seen = !news;
+    return news ? [status, { ...c }] : null;
+  });
+  if (!due) return;
+  if (await lookingAt(tab.id)) await seen(tab.id);
+  await alertFor(due[1], due[0]);
+}
+const forgetGitHub = async (tabId) => { if ((await chrome.storage.session.get("chats")).chats?.[tabId]?.site === GITHUB.id) await forget(tabId); };
+/** Finds the GitHub tabs that are open, and takes cards off that should no longer be there. */
+async function findGitHub() {
+  const allowed = await chrome.permissions.contains({ origins: [`${GITHUB.origin}/*`] }), on = allowed && (await settings()).github !== "off";
+  const tabs = on ? await chrome.tabs.query({ url: `${GITHUB.origin}/*` }) : [];
+  for (const tab of tabs) await lookAtGitHub(tab);
+  const { chats = {} } = await chrome.storage.session.get("chats");
+  for (const c of Object.values(chats)) if (c.site === GITHUB.id && !tabs.some((t) => t.id === c.tabId)) await forgetGitHub(c.tabId);
+}
+chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.url || change.title || change.favIconUrl || change.status) (onGitHub(tab) ? lookAtGitHub(tab) : forgetGitHub(id)).catch(() => {}); });
+chrome.permissions.onAdded.addListener(() => findGitHub()); chrome.permissions.onRemoved.addListener(() => findGitHub());
 
 /** Chrome gives two tabs shown side by side the same split number. -1 means: not side by side. */
 const split = (tab) => tab?.splitViewId ?? -1;
@@ -152,6 +201,9 @@ async function lookingAt(tabId) {
   const tab = await chrome.tabs.get(tabId).catch(() => null), win = tab && await chrome.windows.get(tab.windowId).catch(() => null);
   return Boolean(win?.focused) && (await onScreen(tab.windowId)).some((t) => t.id === tabId);
 }
+
+/** Changes one of the small things kept in Chrome's memory. places: how a tab was pinned or grouped before it was put beside the page. widgetTabs: the tab each widget opened */
+const inSession = (name, change) => inTurn(async () => { const all = (await chrome.storage.session.get(name))[name] || {}; change(all); await chrome.storage.session.set({ [name]: all }); });
 
 /* ---------- a chat beside the dashboard ---------- */
 /** Chrome shows two tabs side by side only if they are neighbours in the same window, both pinned or not, and in the same group. */
@@ -167,7 +219,7 @@ async function putBack(homeId) {
   const chat = (await chrome.tabs.query({ windowId: home.windowId })).find((t) => split(t) === id && t.id !== homeId);
   await chrome.tabs.unsplit(id);
   await chrome.tabs.update(homeId, { active: true });
-  const was = chat && (await chrome.storage.session.get("chats")).chats?.[chat.id]?.was;
+  const { places = {} } = await chrome.storage.session.get("places"), was = chat && places[chat.id];
   if (was) await match(chat.id, was).catch(() => {}); // the group may be gone
   return { ok: true };
 }
@@ -178,7 +230,8 @@ async function openBeside(homeId, chatId) {
     if (split(chat) !== -1) await chrome.tabs.unsplit(split(chat));
     if (chat.windowId !== home.windowId) await chrome.tabs.move(chatId, { windowId: home.windowId, index: -1 });
     home = await chrome.tabs.get(homeId);
-    await withChats((chats) => { if (chats[chatId]) { chats[chatId].was = { pinned: chat.pinned, groupId: chat.groupId ?? -1 }; chats[chatId].windowId = home.windowId; } });
+    await inSession("places", (places) => { places[chatId] = { pinned: chat.pinned, groupId: chat.groupId ?? -1 }; });
+    await withChats((chats) => { if (chats[chatId]) chats[chatId].windowId = home.windowId; });
     await match(chatId, home);
     home = await chrome.tabs.get(homeId); chat = await chrome.tabs.get(chatId);
     if (chat.index !== home.index + 1) await chrome.tabs.move(chatId, { index: chat.index < home.index ? home.index : home.index + 1 });
@@ -198,6 +251,23 @@ async function goTo(tabId) {
   return { ok: true };
 }
 
+/**
+ * Opens a widget's website in a tab of its own, or goes back to the tab it opened before. The site is never part of the page, and
+ * Chrome doesn't tell the extension what is in that tab or where you go in it.
+ */
+async function openWidget(id, beside, home) {
+  const widget = clean.widget((await chrome.storage.local.get(`widget:${id}`))[`widget:${id}`]);
+  if (!widget) return { ok: false };
+  const before = (await chrome.storage.session.get("widgetTabs")).widgetTabs?.[id];
+  let tab = before === undefined ? null : await chrome.tabs.get(before).catch(() => null);
+  if (!tab) {
+    tab = await chrome.tabs.create({ url: widget.url, active: false, windowId: home.windowId, index: home.index + 1 });
+    await inSession("widgetTabs", (all) => { all[id] = tab.id; });
+  }
+  if (beside && chrome.tabs.createSplit) try { return await openBeside(home.id, tab.id); } catch { /* Chrome refused: the tab itself then */ }
+  return goTo(tab.id);
+}
+
 /* ---------- what the dashboard may ask ---------- */
 const fromDashboard = {
   /** Beside the dashboard, if that is what the setting says and Chrome can (version 155 and later). Otherwise it switches to the chat's tab. */
@@ -211,10 +281,14 @@ const fromDashboard = {
   /** Chrome's own × closed a chat beside the board. The same address opens again behind the board, and its tile comes back with its temporary name. */
   async REOPEN({ key }, sender) {
     let url; try { url = new URL(String(key)); } catch { return { ok: false }; }
-    if (!AISites.find(url.origin, url.pathname)) return { ok: false };
+    if (!AISites.find(url.origin, url.pathname) && url.origin !== GITHUB.origin) return { ok: false };
     await chrome.tabs.create({ url: url.origin + url.pathname, active: false, windowId: sender.tab.windowId });
     return { ok: true };
   },
+  OPEN_WIDGET: ({ id, beside }, sender) => openWidget(String(id), beside !== false, sender.tab),
+  /** Its address changed, or it is gone. The tab it opened stays, as an ordinary tab. */
+  async FORGET_WIDGET({ id }) { await inSession("widgetTabs", (all) => { delete all[String(id)]; }); return { ok: true }; },
+  async FIND_GITHUB() { await findGitHub(); return { ok: true }; },
   async SET_STATUS({ tabId, status }) {
     if (!["attention", "done", "working", "parked"].includes(status)) return { ok: false };
     await withChats((chats) => { const c = chats[tabId]; if (c && c.status !== status) Object.assign(c, { status, detail: "", since: Date.now(), seen: true, remindedAt: 0, reminders: 0 }); });
@@ -246,7 +320,11 @@ chrome.action.onClicked.addListener(async () => {
   await chrome.tabs.update(open.tabId, { active: true });
 });
 chrome.notifications.onClicked.addListener((id) => { const m = /^chat_(\d+)_/.exec(id); if (m) goTo(Number(m[1])); chrome.notifications.clear(id); });
-chrome.tabs.onRemoved.addListener(forget);
+chrome.tabs.onRemoved.addListener((id) => {
+  forget(id);
+  inSession("places", (all) => { delete all[id]; });
+  inSession("widgetTabs", (all) => { for (const k of Object.keys(all)) if (all[k] === id) delete all[k]; });
+});
 const seenOnScreen = async (windowId) => { for (const t of await onScreen(windowId)) await seen(t.id); };
 chrome.tabs.onActivated.addListener(({ windowId }) => seenOnScreen(windowId));
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
@@ -255,7 +333,8 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
 
 async function checkTabs(again = false) {
   const { chats = {} } = await chrome.storage.session.get("chats");
-  for (const id of Object.keys(chats)) if (!(await ping(Number(id), again))) await forget(Number(id));
+  for (const [id, c] of Object.entries(chats)) if (c.site !== GITHUB.id && !(await ping(Number(id), again))) await forget(Number(id));
+  await findGitHub();
 }
 
 const TICK = "minute";
@@ -281,6 +360,7 @@ async function setUp() {
 chrome.runtime.onStartup.addListener(setUp);
 /** Runs after an install, an update, and going back to an older version. Nothing in your library or on your pages is replaced or removed. */
 chrome.runtime.onInstalled.addListener(() => inTurn(async () => {
+  await upgrade();
   const saved = await chrome.storage.local.get(null);
   if (savedBy(saved) === "nobody") await chrome.storage.local.set({ settings: clean.settings({}), ...firstPage(), ...saved, schema: SHAPE });
   await setUp();

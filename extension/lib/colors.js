@@ -2,7 +2,7 @@
  * lib/colors.js: turns the few colors you pick into the many the page needs, so shades always fit together.
  * A color that isn't picked stays as it is in theme.css.
  */
-export const PICKS = [["bg", "Background", "--mat"], ["panel", "Panels", "--sheet"], ["ink", "Text", "--ink"], ["accent", "Accent", "--accent"], ["claude", "Claude", "--prov-claude"], ["chatgpt", "ChatGPT", "--prov-openai"], ["gemini", "Gemini", "--prov-gemini"]];
+export const PICKS = [["bg", "Background", "--mat"], ["panel", "Panels", "--sheet"], ["ink", "Text", "--ink"], ["accent", "Accent", "--accent"], ["claude", "Claude", "--prov-claude"], ["chatgpt", "ChatGPT", "--prov-openai"], ["gemini", "Gemini", "--prov-gemini"], ["github", "GitHub", "--prov-github"]];
 
 const parts = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hex = (rgb) => `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("")}`;
@@ -17,7 +17,7 @@ const onTop = (c) => (contrast("#ffffff", c) >= contrast("#14120f", c) ? "#fffff
 export function readable(c, ground, least = 4.5) { const to = onTop(ground); let out = c; for (let t = 0; contrast(out, ground) < least && t <= 1; t += 0.05) out = mix(c, to, t); return out; }
 
 /**
- * picks: { bg, panel, ink, accent, claude, chatgpt, gemini }, each "#rrggbb" or "". usual: the same names, as in theme.css,
+ * picks: { bg, panel, ink, accent, claude, chatgpt, gemini, github }, each "#rrggbb" or "". usual: the same names, as in theme.css,
  * and `series`, the six diagram colors. Gives back { "--name": color } for what must change.
  */
 export function shades(picks, usual, dark) {
@@ -40,7 +40,7 @@ export function shades(picks, usual, dark) {
     Object.assign(out, { "--accent": c.accent, "--accent-text": words, "--link": words, "--diagram-edge": words, "--accent-bg": clear(c.accent, 0.13) });
     if (picks.accent) Object.assign(out, { "--main": c.accent, "--main-ink": onTop(c.accent), "--main-hover": mix(c.accent, onTop(c.accent), 0.12) });
   }
-  for (const [k, name] of [["claude", "claude"], ["chatgpt", "openai"], ["gemini", "gemini"]]) if (picks[k] || picks.panel) {
+  for (const [k, name] of [["claude", "claude"], ["chatgpt", "openai"], ["gemini", "gemini"], ["github", "github"]]) if (picks[k] || picks.panel) {
     const tile = mix(c.panel, c[k], 0.2);
     Object.assign(out, { [`--prov-${name}`]: c[k], [`--prov-${name}-text`]: readable(c[k], tile), [`--prov-${name}-tile`]: tile, [`--prov-${name}-on`]: onTop(c[k]) });
   }

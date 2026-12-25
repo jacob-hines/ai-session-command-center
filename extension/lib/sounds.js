@@ -1,11 +1,13 @@
 /**
- * lib/sounds.js: the chimes. Built-in ones are made on the spot; yours are kept in this Chrome profile's IndexedDB.
+ * lib/sounds.js: the chimes. Built-in ones are made on the spot by synth() below: there is no sound file, so there is nobody to credit.
+ * Yours are kept in this Chrome profile's IndexedDB. Don't add a sound file to the project unless its own page says CC0.
  */
 const DB = "ai-session-command-center";
 
 export const BUILT_IN = [
   ["soft_chime", "Soft chime"], ["warm_bell", "Warm bell"], ["double_ping", "Double ping"], ["woodblock", "Woodblock"],
-  ["sonar_pulse", "Gentle sonar"], ["rising_chord", "Rising chord"], ["none", "No sound"]
+  ["sonar_pulse", "Gentle sonar"], ["rising_chord", "Rising chord"], ["bright_steps", "Bright steps"], ["low_fall", "Low fall"],
+  ["glass_tap", "Glass tap"], ["soft_marimba", "Soft marimba"], ["none", "No sound"]
 ];
 
 const open = () => new Promise((ok, no) => {
@@ -74,6 +76,26 @@ async function synth(soundId, volume) {
       tone(440.0, 0, 0.45, "sine", vol * 0.8);
       tone(554.37, 0.07, 0.45, "sine", vol * 0.8);
       tone(659.25, 0.14, 0.55, "sine", vol * 0.9);
+      break;
+    case "bright_steps":
+      tone(587.33, 0, 0.16, "triangle", vol * 0.8);
+      tone(739.99, 0.1, 0.16, "triangle", vol * 0.8);
+      tone(1174.66, 0.2, 0.5, "sine", vol * 0.9);
+      break;
+    case "low_fall":
+      tone(392, 0, 0.3, "triangle", vol);
+      tone(311.13, 0.2, 0.32, "triangle", vol);
+      tone(233.08, 0.4, 0.6, "triangle", vol * 1.05);
+      break;
+    case "glass_tap":
+      tone(1567.98, 0, 0.28, "sine", vol * 0.7);
+      tone(2349.32, 0.01, 0.16, "sine", vol * 0.35);
+      break;
+    case "soft_marimba":
+      tone(349.23, 0, 0.26, "sine", vol);
+      tone(1396.91, 0, 0.07, "sine", vol * 0.35);
+      tone(523.25, 0.15, 0.34, "sine", vol);
+      tone(2093, 0.15, 0.07, "sine", vol * 0.35);
       break;
     case "soft_chime":
     default:

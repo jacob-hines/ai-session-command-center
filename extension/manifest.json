@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Session Command Center",
-  "version": "1.0",
+  "version": "1.1",
   "description": "A desk for your AI sessions: a live Kanban board, a safe diagram viewer, notes, prompts and sticky notes. It copies nothing.",
   "minimum_chrome_version": "123",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRSDWGiCb+wSilKF0HoU0g9d2vQ2RoQGikNXSovXr3DpBmwfd7MngUhnseldlSHBfZxLk3kOUK/ppunuM8pfSecyStUeUN+qA3brIjPmnQ8fvKTAzLP90vUGD+orSLTeY2D+HdhmKrhccgiI6pjRtLE/EBBDq2j2so2/pSl+fBOB6Yi6/KxttQnKFTXsggkvOxkdHsrvFTLs1Nsyzr+AZq6H+4ueOJbnjVpdBgnQEL4xRCJBZDc27v52u9YIDFGcD/RegCiUsuDj7lS+nFh7BgekhIKsGL/Zg908v3rWPbNEehaep/bOiD6pNliGZb97VoZR3HXVQuqqD4fGXZxCgwIDAQAB",
@@ -9,6 +9,8 @@
   "action": { "default_title": "Open the Command Center", "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" } },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["storage", "alarms", "notifications", "offscreen"],
+  "optional_permissions": ["favicon"],
+  "optional_host_permissions": ["https://github.com/*"],
   "content_scripts": [
     {
       "matches": ["https://claude.ai/*", "https://chatgpt.com/*", "https://gemini.google.com/*", "https://enterprise.gemini.google.com/*"],

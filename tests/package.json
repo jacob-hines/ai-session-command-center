@@ -1,1 +1,1 @@
-{ "name": "command-center-tests", "private": true, "type": "module", "scripts": { "test": "node run.mjs" }, "devDependencies": { "playwright": "^1.63.0" } }
+{ "name": "command-center-tests", "private": true, "type": "module", "scripts": { "test": "node run.mjs && node more.mjs && node editor.mjs" }, "devDependencies": { "playwright": "^1.63.0" } }

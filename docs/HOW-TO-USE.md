@@ -1,12 +1,14 @@
 # How to use it
 
-Version 1.0, 24 December 2026. The minutes are estimates.
+Version 1.1, 25 December 2026. The minutes are estimates.
 
-**On this page:** [Install](#1-install-5-minutes) · [First check](#2-first-check-5-minutes) · [The board](#3-the-board) · [Notes and pages](#4-notes-pages-and-the-library) · [Diagrams](#5-diagrams) · [Settings](#6-settings) · [**Keyboard shortcuts**](#7-keyboard-shortcuts) · [Update](#8-update-3-minutes) · [Remove](#9-remove-1-minute) · [What it keeps](#10-what-it-keeps)
+**On this page:** [Install](#1-install-5-minutes) · [First check](#2-first-check-5-minutes) · [The board](#3-the-board) · [Notes and pages](#4-notes-pages-and-the-library) · [Diagrams](#5-diagrams) · [Settings](#6-settings) · [**Keyboard shortcuts**](#7-keyboard-shortcuts) · [Update](#8-update-3-minutes) · [Remove](#9-remove-1-minute) · [What it keeps](#10-what-it-keeps) · [**Widgets**](#11-widgets) · [**GitHub**](#12-github-actions-on-the-board) · [Sounds of your own](#13-sounds-of-your-own)
+
+**In a hurry?** Press **?** at the top right of the Command Center, or the `?` key. It says how to do each thing, and you can search it.
 
 ## 1. Install (5 minutes)
 
-1. Open the [download page](../../../releases/latest) and click **`ai-session-command-center-1.0.zip`**.
+1. Open the [download page](../../../releases/latest) and click **`ai-session-command-center-1.1.zip`**.
 2. Double-click the file you downloaded. You get a folder named **`ai-session-command-center`**.
 3. Move it somewhere permanent, such as Documents. Chrome runs the extension from there, so don't delete it.
 4. In Chrome, type `chrome://extensions` in the address bar and press Enter.
@@ -19,7 +21,7 @@ Click the pinned icon to open it.
 
 **Tip: make it your first tab.** Drag the Command Center's tab to the far left of the window. Command-1 on a Mac, or Ctrl-1 on Windows, then brings you back to it from any other tab. To keep it there, right-click the tab and choose **Pin**. [More shortcuts](#7-keyboard-shortcuts)
 
-**Check its access:** press **Details** on its card. Chrome should name only claude.ai, chatgpt.com, gemini.google.com and enterprise.gemini.google.com, and permission to show notifications. Its standard wording is "read and change your data", because the extension watches those pages for "working" and "finished". If it names any other site, stop and remove it.
+**Check its access:** press **Details** on its card. Chrome should name only claude.ai, chatgpt.com, gemini.google.com and enterprise.gemini.google.com, and permission to show notifications. Its standard wording is "read and change your data", because the extension watches those pages for "working" and "finished". If you switched on GitHub, github.com is there as well, and "read the icons of the websites you visit" if you allowed that for widgets. If it names any other site, stop and remove it.
 
 ## 2. First check (5 minutes)
 
@@ -54,7 +56,7 @@ Cards move by themselves. A card has the color of its AI, and one that needs you
 - **Don't show this again** switches the message about closing off. **Settings** brings it back.
 - Press **Go to chat** on another card to swap the chat.
 - Drag the line between the two halves to change their width.
-- The page has its own arrangement while a chat is open, so your full-width one stays as it was.
+- The page has its own arrangement while a chat is open, so your full-width one stays as it was. The board fills the width there, also when you open the library or move the line. If only one column has cards, they lie side by side.
 - This needs Chrome 155 or later. An older Chrome switches to the chat's tab instead.
 
 **Paste to MD** makes a file from text you copied:
@@ -69,24 +71,43 @@ The text isn't kept in the extension.
 
 ## 4. Notes, pages and the library
 
-**Pages** are the tabs along the top. **New page** asks for a name and what to put on it. Double-click a tab to rename or delete it. Drag tabs to reorder them.
+**Pages** are the tabs along the top. The **+** after them makes a new one, and asks for a name and what to put on it. Double-click a tab to rename or delete it. Drag tabs to reorder them.
+
+The buttons above the page show only icons. Point at one to see its name. From left to right:
 
 | Button | What it does |
 |---|---|
+| **Kanban board** | Adds the board to this page, or brings it into view |
 | **Paste a diagram** | Paste on the left, see it drawn on the right, then **Save and open** |
-| **Kanban board** | Adds the board to this page |
 | **New note** | A text box that saves itself to the library |
-| **Sticky note** | A quick note on this page |
-| **Tidy up** | Lines up the windows in rows |
+| **New sticky note** | A quick note on this page |
+| **New widget** | A tile that opens a website. See [Widgets](#11-widgets) |
+| **Tidy up**, far right | Lines up the windows in rows |
+| **Rename or delete this page**, far right | Also when you double-click the page's tab |
 
-**Windows.** Drag the header to move, drag any corner to resize. Past the bottom or right edge of the screen, the page scrolls along and grows. The further past the edge, the faster it goes. Pull back to stop.
+**Windows.** Drag the header to move, drag any corner to resize. Past the bottom or right edge of the screen, the page scrolls along and grows. The further past the edge, the faster it goes. Pull back to stop. A note, diagram, prompt or sticky note opens next time at the size it had last. Beside a chat it has a size of its own.
 
-**View** shows a window formatted, **Edit** shows the text. A new note or prompt opens in **Edit**. After that, each one opens the way you last had it. A diagram always opens in **View**.
+**View** shows a window formatted, **Edit** is for writing. A new note or prompt opens in **Edit**. After that, each one opens the way you last had it. A diagram always opens in **View**.
 
 - **×** takes it off the page. It stays in the library.
 - **Escape** does the same for the selected window: the one with an outline, which you last clicked or typed in. A message offers **Reopen** for 5 seconds.
 - The bin deletes it for good, from the library too. It asks first. To delete a sticky note, use **…** beside it in the library.
 - **A link** in a note or diagram shows its full address when you click it, and asks before it opens.
+
+**Writing in Markdown.** In **Edit** the signs stay where you type them, and the words take their shape at once:
+
+| Type | To get |
+|---|---|
+| `#`, `##` or `###`, then a space | A heading, from large to small |
+| `-` or `1.`, then a space | A list. Enter adds the next line, and Enter on an empty one ends the list |
+| `[]`, then a space | A box to tick |
+| `**words**` | Bold |
+| `*words*`, `~~words~~`, `` `words` `` | Slanted, struck out, code |
+| `>`, then a space | A quote |
+
+What is saved is plain text with these signs, so it works in any other Markdown app. A very long text, of more than 60,000 characters, is shown as plain text in Edit.
+
+**Checklists** work in notes and sticky notes. Type `[]` and a space, or select some lines and press the checklist icon at the top of the window. Click a box to tick it, in Edit and in View, or press Command-Enter (Ctrl-Enter on Windows) on its line. Backspace right behind a box takes it away.
 
 **The library** is on the left, with four tabs: **Notes**, **Diagrams**, **Prompts** and **Sticky notes**.
 
@@ -96,6 +117,8 @@ The text isn't kept in the extension.
 - **The pencil** opens a note, diagram or prompt in **Edit**. Change its name there too, at the top of its window.
 - The icons at the bottom make something new, make a folder, or add text files from your computer (up to 2 MB each).
 - Drag things into folders, or up and down to order them.
+- **The star** makes something a favorite, and it then comes first in its list. Point at a name to see it. Folders have one too.
+- **The button beside the search box** sorts all four tabs: your own order, by date changed or by date created, newest or oldest first. There you can also stop favorites from coming first. Sorted by date, things can't be dragged up and down, only into folders. Folders always keep your own order.
 - The arrow beside a name downloads it as an MD file.
 - **…** beside a folder or a sticky note: rename or delete.
 
@@ -113,15 +136,15 @@ It draws **Mermaid** (flowcharts, sequence, state, data, class, Gantt, mind map,
 
 ## 6. Settings
 
-**Settings**, top right, holds alerts, quiet hours (on from 23:00 to 08:00 to begin with), reminders, how chats open, sounds, theme, colors, your logo, shortcuts and backup.
+**Settings**, top right, holds alerts, quiet hours (on from 23:00 to 08:00 to begin with), reminders, GitHub, widgets, how chats open, sounds, theme, colors, your logo, shortcuts and backup. The row of names at the top jumps to each part.
 
-**Sharing your screen?** Switch off **Show desktop notifications** first, or tick **Hide chat names in desktop notifications**. The board itself still shows names, so switch to another tab too.
+**Sharing your screen?** Switch off **Show desktop notifications** first, or tick **Hide names in desktop notifications**. The board itself still shows names, so switch to another tab too.
 
-**Backup.** Press **Download backup** once a week, and before every update. Everything exists only in this Chrome profile. The file isn't encrypted and holds all your notes, so keep it somewhere private and delete old ones. Your own sounds aren't in it.
+**Backup.** Press **Download backup** once a week, and before every update. Everything exists only in this Chrome profile. The file isn't encrypted and holds all your notes and the addresses of your widgets, so keep it somewhere private and delete old ones. Your own sounds aren't in it.
 
 ## 7. Keyboard shortcuts
 
-Make the Command Center the **first tab** in the window, or the first two don't work. The same list is in **Settings**: click a row there to read more.
+Make the Command Center the **first tab** in the window, or the first two don't work. The same list is in **Help** and **Settings**: click a row there to read more.
 
 | Mac | Windows | What it does | Good to know |
 |---|---|---|---|
@@ -130,13 +153,16 @@ Make the Command Center the **first tab** in the window, or the first two don't 
 | `⌘ 1`, then `Esc` | `Ctrl 1`, then `Esc` | Close the chat, keep its card | Or click an empty part of the board, then `Esc` |
 | `Esc` | `Esc` | Close the selected note, prompt, diagram or sticky note | It stays in the library. **Reopen** shows for 5 seconds |
 | `Shift Enter` | `Shift Enter` | Download what you pasted | In the **Paste to MD** box. `Enter` alone is a new line |
+| `⌘ Enter` | `Ctrl Enter` | Tick or untick a line | While you write, on a line with a box |
+| `/` | `/` | Search the library | Not while you are typing somewhere |
+| `?` | `?` | Open Help | Not while you are typing somewhere |
 | `← ↑ ↓ →` | `← ↑ ↓ →` | Move a window | Click its top bar first. With `Shift` they change its size |
 
 **What Escape closes, one press at a time:**
 
 1. A pop-up or **Settings**, if one is open.
 2. The selected note, prompt, diagram or sticky note.
-3. The chat beside the board. Its tab and its card stay.
+3. The chat, GitHub page or widget beside the board. Its tab stays, and so does its card.
 
 With none of these, it does nothing. While the cursor is in the chat, Escape goes to the chat's own site. Press `⌘ 1` or `Ctrl 1` first.
 
@@ -152,6 +178,8 @@ With none of these, it does nothing. While the cursor is in the chat, Escape goe
 
 **Don't press Remove to update.** It deletes everything the extension saved.
 
+**From 1.0 to 1.1:** everything is kept and nothing needs to be set up. Version 1.0 can't read what 1.1 saves. If you might want to go back, keep the backup from step 1: version 1.0 can restore that one.
+
 **"Your notes are safe, but this version can't read them"** means you went back to an older version. Put the newer folder back and press the round arrow again.
 
 ## 9. Remove (1 minute)
@@ -162,7 +190,57 @@ Download a backup if you want to keep your notes. On `chrome://extensions`, pres
 
 | What | Where | How long |
 |---|---|---|
-| Notes, diagrams, prompts, sticky notes, pages, settings, colors, logo, your sounds | This Chrome profile, on your computer | Until you delete them, or remove the extension |
-| Which chats are open, what you typed in **Name (temp)**, which chats are muted | Chrome's memory | Until Chrome closes or the extension is updated |
+| Notes, diagrams, prompts, sticky notes, pages, widgets with their addresses and icons, settings, colors, logo, your sounds | This Chrome profile, on your computer | Until you delete them, or remove the extension |
+| Which chats and GitHub pages are open, what you typed in **Name (temp)**, which chats are muted, which tab a widget opened | Chrome's memory | Until Chrome closes or the extension is updated |
 
 What it keeps is not encrypted. Anyone using your unlocked computer and Chrome profile can read it. Keep passwords, client details and other sensitive information out of it. Your computer's own disk encryption covers a lost or stolen one: FileVault on a Mac, BitLocker or Device encryption on Windows. [More on security](../SECURITY.md)
+
+## 11. Widgets
+
+A widget is a tile that opens a website you choose, such as a dashboard you check often.
+
+**Make one (1 minute):**
+
+1. Press **New widget**, the last of the five icons on the left above the page.
+2. Type the address. `dash.example.com` is enough. Only addresses that start with `https://` work.
+3. Give it a name, or leave that empty: it is then named after the site.
+4. Leave **Show the site's own icon** ticked if you like. Chrome then asks once whether the extension may "read the icons of the websites you visit". If you say no, the tile shows a letter. The icon appears after you have opened the site once.
+5. Choose **On this page** or **In the top row**, and press **Add widget**.
+
+**Use it:**
+
+- **Click it** to open the site beside the page. Click again, or press **Escape** on this side, to close it. Its tab stays open, and the next click uses the same tab. To open widgets in a full tab instead, go to **Settings**, then **Widgets**.
+- **The page icon** on it opens **Paste to MD**. **Save** makes a note in the library, and **Download** makes a file. **The diagram icon** opens **Paste a diagram**.
+- **The folder.** The first time you press either icon, it asks which library folder these things should go into. Tick **Don't ask again for this widget** and it uses that folder from then on. The pencil changes it.
+- **Move it to the top row** by dragging it up onto the pages' row. There it is on every page. The small arrow beside its name, or a right-click, has the rest. Drag it down onto a page to put it there.
+- **The pencil** changes its name, address, icon and folder, or removes it.
+
+The site is an ordinary tab with your own sign-in. The extension opens it, but Chrome doesn't tell it what is on the page or where you go from there.
+
+**Don't put a key or password in the address.** Addresses are saved unencrypted and are in your backups. If an address looks as if it holds a key, you get a warning.
+
+## 12. GitHub Actions on the board
+
+**Switch it on (1 minute):** press **Settings**, then **GitHub**, and tick **Show GitHub tabs on the board**. Chrome asks whether the extension may "read and change your data on github.com". Press **Allow**. The extension looks only at each GitHub tab's address, title and icon.
+
+| The tab shows | Its card is in |
+|---|---|
+| The page of an Action run that is going (orange) | **Working** |
+| A run that passed (green) | **Finished** |
+| A run that failed (red) | **Needs you** |
+| Any other GitHub page | **Idle** |
+
+- **Leave the run's tab open.** The card follows the icon GitHub gives that tab, also while you are somewhere else. If Chrome put the tab to sleep to save memory, it can't change until you open it.
+- **You get a sound and a pop-up when a run ends while its page is open.** A run that had already ended when you opened it is quiet. The two sounds are in **Settings**, under **Sounds**.
+- **Too many cards?** Choose **Only Action runs** in the same place.
+- **"No result yet"** on a run's card means GitHub shows an icon the extension doesn't know. If the run has ended, point at those words, and [report](../CONTRIBUTING.md) the name you see. It is a one-line fix.
+- Checks on a pull request also color that tab's icon. Those tabs stay in **Idle**.
+- **Switching it off** gives the permission back to Chrome.
+
+**First check (2 minutes, plus the run):** open a run that is going. Its card should be in **Working**. Go to another tab and wait: the card should move by itself when the run ends.
+
+## 13. Sounds of your own
+
+**Settings**, then **Sounds**, then **Add your own sound** takes an audio file of up to 3 MB, such as an MP3. It stays in your own Chrome and isn't in backups.
+
+**May you use a sound from the internet?** Look at the license on that sound's own page, not at the site's front page. For your own Chrome, most free licenses are fine. Putting the file in a public project, or giving it to others, is a different matter: many free sound sites forbid passing on the bare file. A sound marked **CC0** may be used and passed on without credit. **CC BY** needs the maker's name. If there is no license, don't use it. This is not legal advice.

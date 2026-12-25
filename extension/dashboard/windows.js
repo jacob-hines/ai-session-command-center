@@ -7,8 +7,9 @@ const STEP = 10; // everything lines up on a 10-pixel grid
 const FASTEST = 1100, HALF = 200; // how the desk scrolls along with a window: pixels a second at most, and how far past the edge gives half of that
 const snap = (v) => Math.round(v / STEP) * STEP;
 
-/** at() gives the window's { x, y, w, h, z }, changed in place. changed(final) is called while and after moving. toFront() returns the next z, and raised() is called after it was used. */
-export function floatingWindow({ at, name, className = "", header, body, minW = 220, minH = 120, changed, raised, toFront }) {
+/** at() gives the window's { x, y, w, h, z }, changed in place. changed(final) is called while and after moving. toFront() returns the next z, and raised() is called after it was used.
+ *  Only for a widget: pressed() is called for a click on the header that didn't move anything. carried(event) is called while it is moved, and dropped(event) says true if it was let go on something that takes it. */
+export function floatingWindow({ at, name, className = "", header, body, minW = 220, minH = 120, changed, raised, toFront, pressed, carried, dropped }) {
   const bar = el("header", { class: "win-bar", tabIndex: 0, "aria-label": `${name}. Arrow keys move, Shift and arrow keys resize.` }, header);
   const root = el("section", { class: `win ${className}`, "aria-label": name }, bar, el("div", { class: "win-body" }, body),
     ["nw", "ne", "sw", "se"].map((c) => el("i", { class: `corner ${c}`, "data-corner": c })));
@@ -43,10 +44,14 @@ export function floatingWindow({ at, name, className = "", header, body, minW = 
       }
       frame = requestAnimationFrame(tick);
     };
-    const onMove = (ev) => { mouse = ev; step(!speedX && !speedY); changed(false); };
-    const end = () => {
+    let went = false; // it was really moved. A hand is never quite still during a click
+    const onMove = (ev) => { if (pressed && !went && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; went = true; mouse = ev; step(!speedX && !speedY); changed(false); if (sides === "nesw") carried?.(ev); };
+    const end = (ev) => {
       cancelAnimationFrame(frame); removeEventListener("pointermove", onMove); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-      document.body.classList.remove("dragging"); step(true); changed(true);
+      document.body.classList.remove("dragging");
+      if (sides === "nesw" && pressed && !went) return ev.type === "pointerup" && pressed();
+      if (sides === "nesw" && dropped?.(ev)) return; // it lies somewhere else now
+      step(true); changed(true);
       if (scrolled) root.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); // all of it, where you let go
     };
     document.body.classList.add("dragging"); // stops the viewer boxes from swallowing the mouse

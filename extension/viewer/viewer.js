@@ -5,8 +5,9 @@
  * "sandbox" page (see manifest.json): it has no extension powers, no storage and no way to open tabs. Its policy blocks
  * connections, and lock.js switches off WebRTC, which the policy doesn't cover. SECURITY.md says what is left.
  *
- * In:   { type: "show", id, text, theme, colors }               from the dashboard only
+ * In:   { type: "show", id, text, theme, colors, ticks }        from the dashboard only
  * Out:  { type: "ready" } | { type: "shown", id } | { type: "link", url } | { type: "pressed" } | { type: "escape" }
+ *       { type: "tick", nth, count }   a box was ticked: only its number. The dashboard makes the change
  */
 (function () {
   "use strict";
@@ -234,7 +235,7 @@
     for (const [k, v] of Object.entries(colors && typeof colors === "object" ? colors : {})) if (/^--[a-z0-9-]{1,40}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)) root.style.setProperty(k, v);
   }
 
-  async function show({ id, text, theme, colors, turn }) {
+  async function show({ id, text, theme, colors, ticks, turn }) {
     if (turn !== latest) return;
     document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
     paint(colors);
@@ -245,8 +246,10 @@
     for (const li of out.querySelectorAll("li")) { // [ ] and [x] lists
       const t = li.firstChild?.nodeType === 3 ? li.firstChild : li.querySelector(":scope > p")?.firstChild;
       const m = t?.nodeType === 3 && /^\[([ xX])\]\s/.exec(t.nodeValue);
-      if (m) { t.nodeValue = t.nodeValue.slice(m[0].length); const box = el("input", { type: "checkbox", disabled: true, checked: m[1] !== " " }); (t.parentNode).insertBefore(box, t); li.classList.add("task"); }
+      if (m) { t.nodeValue = t.nodeValue.slice(m[0].length); const box = el("input", { type: "checkbox", disabled: !ticks, checked: m[1] !== " " }); box.setAttribute("aria-label", t.nodeValue.trim() || "Done"); (t.parentNode).insertBefore(box, t); li.classList.add("task"); }
     }
+    const boxes = [...out.querySelectorAll("li.task > input, li.task > p > input")];
+    boxes.forEach((box, nth) => box.addEventListener("change", () => tell({ type: "tick", nth, count: boxes.length })));
     const figures = [...out.querySelectorAll("figure")];
     const only = figures.length === 1 && out.children.length === 1;
     document.body.classList.toggle("solo", only); document.body.classList.toggle("only", only);

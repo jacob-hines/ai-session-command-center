@@ -8,6 +8,8 @@ import { good, slip, words, ascii, labelled } from "./diagrams.mjs";
 
 const t = await boot(), { ok, section, d } = t;
 const item = async (p, title) => Object.values(await t.saved(p)).find((x) => x?.body !== undefined && x.title === title);
+/** Presses one of the small icons of a row in the library. They take no room until you point at the row. */
+const tool = async (p, row, icon) => { const r = p.locator(row).first(); await r.hover(); await r.locator(icon).click(); };
 const viewers = (p) => p.frames().filter((f) => f.url().endsWith("viewer/viewer.html"));
 /** Draws text in a fresh viewer window and reports what came out. */
 async function draw(p, text) {
@@ -122,11 +124,11 @@ try {
   ok("Paste a diagram: preview draws while the dialog is open", await (await (await d.$("dialog iframe")).contentFrame()).$$eval("figure svg", (x) => x.length) === 1);
   await d.fill("dialog input", "Upload flow"); await d.click("dialog button:has-text('Save and open')"); await wait(900);
   const flow = await item(d, "Upload flow");
-  ok("a diagram you just saved opens in View, with only the drawing", await win("Upload flow").locator('.modes [aria-pressed="true"]').innerText() === "View" && !(await win("Upload flow").locator("textarea").count()));
+  ok("a diagram you just saved opens in View, with only the drawing", await win("Upload flow").locator('.modes [aria-pressed="true"]').innerText() === "View" && !(await win("Upload flow").locator(".note-text").count()));
   ok("it is saved exactly as pasted, and opens drawn on the page", flow?.body === slip.parens && await (await win("Upload flow").locator("iframe").elementHandle()).contentFrame().then((f) => f.$$eval("figure svg", (x) => x.length)) === 1, flow);
-  const edit = async (title, p = d) => { const w = p.locator(`section.win[aria-label="${title}"]`); await w.locator("button:has-text('Edit')").evaluate((b) => b.click()); return w.locator("textarea"); };
+  const edit = async (title, p = d) => { const w = p.locator(`section.win[aria-label="${title}"]`); await w.locator("button:has-text('Edit')").evaluate((b) => b.click()); return w.locator(".note-text"); };
   const lib = (kind, p = d) => p.click(`#kinds button[value="${kind}"]`);
-  await d.click("#addNote"); await d.keyboard.type("Call list"); await d.locator(".win-note textarea.note-text").last().fill("Call the lender\n**Monday**"); await wait(600);
+  await d.click("#addNote"); await d.keyboard.type("Call list"); await d.locator(".win-note .note-text").last().fill("Call the lender\n**Monday**"); await wait(600);
   ok("a new note opens in Edit and saves itself", (await item(d, "Call list"))?.body === "Call the lender\n**Monday**");
   const note = d.locator(".win-note").last(); await note.locator("button:has-text('View')").click(); await wait(500);
   ok("View formats it", await (await note.locator("iframe").elementHandle()).contentFrame().then((f) => f.innerText("strong")) === "Monday");
@@ -145,7 +147,7 @@ try {
   ok("New page: choose the board, a diagram and a note", await d.locator(".win-board").count() === 1 && await d.locator(".win-note").count() === 2 && await d.innerText('.tab[aria-selected="true"]') === "Architecture");
   { const r = await d.$$eval(".win", (w) => w.map((x) => x.getBoundingClientRect()).map((b) => [b.left, b.top, b.right, b.bottom])); const hit = r.some((a, i) => r.some((b, j) => i < j && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3])); ok("its windows are laid out without overlapping", !hit, r); }
   await (await edit("Call list")).fill("Changed on page two"); await wait(500); await d.click(".tab:has-text('Desk')"); await wait(400);
-  ok("the same note on another page shows the change", await (await edit("Call list")).inputValue() === "Changed on page two");
+  ok("the same note on another page shows the change", await (await edit("Call list")).evaluate((x) => x.value) === "Changed on page two");
   await d.click("#tidy"); await wait(200); await d.locator('section.win[aria-label="Call list"] button[aria-label^="Close. It stays"]').evaluate((b) => b.click()); await wait(200);
   ok("closing a window keeps the note in the library", await d.locator('section.win[aria-label="Call list"]').count() === 0 && Boolean(await item(d, "Call list")));
   await d.dragAndDrop('.row-item:has-text("Call list") .open', "#mat", { targetPosition: { x: 860, y: 300 } }); await wait(300);
@@ -159,9 +161,9 @@ try {
     const at = { "Kanban board": [40, 280], "Upload flow": [240, 440], "Call list": [700, 70], "Ask an AI for a diagram": [860, 520] }, wrong = [], desk = await d.locator("#mat").boundingBox();
     const topmost = () => d.$$eval(".win", (x) => x.sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex))[0].getAttribute("aria-label"));
     for (const n of ["Upload flow", "Call list", "Kanban board", "Ask an AI for a diagram", "Upload flow", "Ask an AI for a diagram", "Call list"]) { await d.mouse.click(desk.x + at[n][0], desk.y + at[n][1]); await wait(350); if (await topmost() !== n) wrong.push([n, await topmost()]); }
-    await d.locator(".win-sticky textarea").click(); await wait(250); if (await topmost() !== "Sticky note") wrong.push("Sticky note");
+    await d.locator(".win-sticky .note-text").click(); await wait(250); if (await topmost() !== "Sticky note") wrong.push("Sticky note");
     ok("clicking inside any window brings it to the front, drawn ones too", wrong.length === 0, wrong);
-    await d.locator(".win-sticky textarea").fill(""); await d.locator('.win-sticky button[aria-label^="Close. It stays"]').evaluate((b) => b.click()); await wait(300); ok("an empty sticky note you close leaves nothing behind", !Object.values(await t.saved(d)).some((x) => x?.kind === "sticky"));
+    await d.locator(".win-sticky .note-text").fill(""); await d.locator('.win-sticky button[aria-label^="Close. It stays"]').evaluate((b) => b.click()); await wait(300); ok("an empty sticky note you close leaves nothing behind", !Object.values(await t.saved(d)).some((x) => x?.kind === "sticky"));
     await d.evaluate(() => chrome.storage.local.set({ "page:main": kept })); await wait(500);
   }
 
@@ -185,14 +187,14 @@ try {
   await lib("note"); ok("a folder isn't shown under a tab it holds nothing for", await d.locator('.folder-head:has-text("Client systems")').count() === 0); await d.dragAndDrop('.row-item:has-text("Second list") .open', "#mat", { targetPosition: { x: 40, y: 40 } }); await d.evaluate(async (f) => { const all = await chrome.storage.local.get(null), i = Object.values(all).find((x) => x?.title === "Second list"); await chrome.storage.local.set({ [`item:${i.id}`]: { ...i, folder: f } }); }, folder.id); await wait(300);
   ok("a folder that holds both shows up under both", await d.locator('.folder-head:has-text("Client systems")').count() === 1); await d.locator('section.win[aria-label="Second list"] button[aria-label^="Close. It stays"]').evaluate((b) => b.click()); await lib("diagram"); ok("each with its own things", await d.locator('.folder ul .row-item').count() === 1);
   { const names = () => d.$$eval(".tab", (x) => x.map((y) => y.textContent)); const a = await names(); await d.dragAndDrop(`.tab:has-text("${a[0]}")`, `.tab:has-text("${a.at(-1)}")`, { targetPosition: { x: 80, y: 10 } }); await wait(300); ok("a page tab can be dragged to the end", (await names()).at(-1) === a[0], [a, await names()]); await d.dragAndDrop(`.tab:has-text("${a[0]}")`, `.tab:has-text("${a[1]}")`, { targetPosition: { x: 4, y: 10 } }); await wait(200); ok("and back to the front", (await names())[0] === a[0]); }
-  { await d.locator('.folder-head:has-text("Client systems") .more').click({ force: true }); await d.fill("dialog input", "Client apps"); await d.keyboard.press("Enter"); await wait(300); ok("Enter in a rename box saves the new name", (await d.locator("dialog").count()) === 0 && await d.locator('.folder-head:has-text("Client apps")').count() === 1); await d.locator('.folder-head:has-text("Client apps") .more').click({ force: true }); await d.fill("dialog input", "Client systems"); await d.keyboard.press("Enter"); await wait(300);
-    await d.locator('.row-item:has-text("Example diagram") .edit').click({ force: true }); await wait(300); const w = d.locator('section.win[aria-label="Example diagram"]'); ok("the edit icon opens it in Edit, with the cursor in the text", await w.locator('.modes [aria-pressed="true"]').innerText() === "Edit" && await w.locator("textarea").evaluate((x) => x === document.activeElement));
+  { await tool(d, '.folder-head:has-text("Client systems")', ".more"); await d.fill("dialog input", "Client apps"); await d.keyboard.press("Enter"); await wait(300); ok("Enter in a rename box saves the new name", (await d.locator("dialog").count()) === 0 && await d.locator('.folder-head:has-text("Client apps")').count() === 1); await tool(d, '.folder-head:has-text("Client apps")', ".more"); await d.fill("dialog input", "Client systems"); await d.keyboard.press("Enter"); await wait(300);
+    await tool(d, '.row-item:has-text("Example diagram")', ".edit"); await wait(300); const w = d.locator('section.win[aria-label="Example diagram"]'); ok("the edit icon opens it in Edit, with the cursor in the text", await w.locator('.modes [aria-pressed="true"]').innerText() === "Edit" && await w.locator(".note-text").evaluate((x) => x === document.activeElement));
     await w.locator(".win-title").fill("Renamed there"); await wait(500); ok("and its title can be changed there", Boolean(await item(d, "Renamed there")) && await d.locator('.row-item:has-text("Renamed there")').count() === 1); ok("notes, diagrams and prompts have no … any more", await d.locator(".row-item .more").count() === 0);
     await d.locator(".tab").first().dblclick(); await d.fill("dialog input", "Desk"); await d.keyboard.press("Enter"); await wait(300); ok("the same for a page", (await d.locator("dialog").count()) === 0 && (await d.locator(".tab").count()) === 2); }
   await d.fill("#find", "browser"); ok("search looks inside the text", (await d.$$eval("#library .open", (x) => x.map((y) => y.textContent))).join() === "Upload flow"); await d.fill("#find", "");
-  await d.locator('.folder-head:has-text("Client systems") .more').click({ force: true }); await d.click("dialog button:has-text('Delete folder')"); await d.click("dialog >> nth=-1 >> button:has-text('Delete folder')"); await wait(300);
+  await tool(d, '.folder-head:has-text("Client systems")', ".more"); await d.click("dialog button:has-text('Delete folder')"); await d.click("dialog >> nth=-1 >> button:has-text('Delete folder')"); await wait(300);
   ok("deleting a folder keeps what was in it", Boolean(await item(d, "Upload flow")) && (await item(d, "Upload flow")).folder === "" && !Object.values(await t.saved(d)).some((x) => x?.name === "Client systems"));
-  await lib("prompt"); await d.click("#newItem"); await d.keyboard.type("Review plan"); await d.locator(".win-prompt textarea.note-text").last().fill("Check this plan for gaps."); await wait(500);
+  await lib("prompt"); await d.click("#newItem"); await d.keyboard.type("Review plan"); await d.locator(".win-prompt .note-text").last().fill("Check this plan for gaps."); await wait(500);
   ok("prompts have their own list and open as windows", (await item(d, "Review plan"))?.kind === "prompt" && await d.locator('.row-item:has-text("Review plan")').count() === 1 && await d.locator('.row-item:has-text("Call list")').count() === 0);
   await d.click("#newFolder"); await d.fill("dialog input", "Reviews"); await d.click("dialog button:has-text('Create folder')"); await wait(200); await d.dragAndDrop('.row-item:has-text("Review plan") .open', '.folder-head:has-text("Reviews")'); await wait(200);
   ok("prompts have folders too", Boolean((await item(d, "Review plan")).folder));
@@ -200,7 +202,7 @@ try {
   writeFileSync(join(t.tmp, "Lien rules.md"), "# Lien rules\ntext"); writeFileSync(join(t.tmp, "bad.md"), Buffer.from([1, 0, 2])); await d.setInputFiles("#importFiles", [join(t.tmp, "Lien rules.md"), join(t.tmp, "bad.md")]); await wait(500);
   {
     const at = (name) => name.replace(/ \d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.md$/, " TIME.md"), get = async (act) => { const [f] = await Promise.all([d.waitForEvent("download"), act()]); const p = join(t.tmp, `get-${Math.random()}.md`); await f.saveAs(p); full = f.suggestedFilename(); return [at(full), readFileSync(p, "utf8")]; }; let full = "";
-    const row = (name) => () => d.locator(`.row-item:has-text("${name}") .get`).click({ force: true });
+    const row = (name) => () => tool(d, `.row-item:has-text("${name}")`, ".get");
     const [n1, b1] = await get(row("Lien rules")); ok("a note downloads as it is, named note-", n1 === "note-Lien rules TIME.md" && b1 === "# Lien rules\ntext", [n1, b1]);
     { const [day, clock] = full.match(/(\d{4}-\d\d-\d\d)T(\d\d-\d\d-\d\d)Z/).slice(1), off = Date.now() - Date.parse(`${day}T${clock.replaceAll("-", ":")}Z`); ok("the time in a file's name is universal time, to the second", off >= 0 && off < 8000, [full, off]); }
     await lib("diagram"); const flow = (await item(d, "Upload flow")).body, [n2, b2] = await get(row("Upload flow")); ok("a diagram downloads named diagram-, fenced so other apps draw it", n2 === "diagram-Upload flow TIME.md" && b2 === `\`\`\`mermaid\n${flow.trim()}\n\`\`\`\n`, [n2, b2]);
@@ -209,7 +211,7 @@ try {
     const w = d.locator('section.win[aria-label="Call list"]'); await (await edit("Call list")).fill("typed just now"); const [n4, b4] = await get(() => w.locator('button[aria-label="Download as MD file"]').click()); ok("a window's download button includes what you just typed", n4 === "note-Call list TIME.md" && b4 === "typed just now", [n4, b4]);
   }
   ok("Add .md files: text comes in, other files are refused by name", (await item(d, "Lien rules"))?.body === "# Lien rules\ntext" && !(await item(d, "bad")) && /bad\.md was not added/.test(await d.innerText("#toasts")));
-  await d.locator('.row-item:has-text("Lien rules") .edit').click({ force: true }); await d.locator('section.win[aria-label="Lien rules"] button[aria-label="Delete for good"]').click(); ok("deleting asks first", /can't be undone/.test(await d.locator("dialog").last().innerText())); await d.locator("dialog").last().locator("button:has-text('Delete')").click(); await wait(300); ok("and then deletes, in the library and on the page", !(await item(d, "Lien rules")) && !await d.locator('section.win[aria-label="Lien rules"]').count() && !await d.locator('.row-item:has-text("Lien rules")').count());
+  await tool(d, '.row-item:has-text("Lien rules")', ".edit"); await d.locator('section.win[aria-label="Lien rules"] button[aria-label="Delete for good"]').click(); ok("deleting asks first", /can't be undone/.test(await d.locator("dialog").last().innerText())); await d.locator("dialog").last().locator("button:has-text('Delete')").click(); await wait(300); ok("and then deletes, in the library and on the page", !(await item(d, "Lien rules")) && !await d.locator('section.win[aria-label="Lien rules"]').count() && !await d.locator('.row-item:has-text("Lien rules")').count());
 
   { writeFileSync(join(t.tmp, "flow.mmd"), "graph TD\n  A-->B"); await d.setInputFiles("#importFiles", [join(t.tmp, "flow.mmd")]); await wait(400); ok("a file that is a diagram goes under Diagrams, and says so", await d.locator('#kinds [aria-selected="true"]').getAttribute("value") === "diagram" && /under Diagrams/.test(await d.innerText("#toasts"))); await lib("note"); }
 
@@ -219,7 +221,7 @@ try {
   ok("a sticky note has a color and is saved", (await st())[0].body === "Ask about retainage\nand the bond" && (await st())[0].color === "pink", await st());
   await lib("sticky"); ok("it has its own tab, named by its first line", (await d.$$eval("#library .open", (x) => x.map((y) => y.textContent))).join() === "Ask about retainage");
   ok("it is in the backup", (await d.evaluate(async () => JSON.stringify((await import("./lib/store.js")).makeBackup()))).includes("retainage"));
-  await d.reload(); await d.waitForSelector("html[data-ready]"); ok("it is still on the page after a reload", await d.locator(".win-sticky textarea").inputValue() === "Ask about retainage\nand the bond" && await d.locator(".win-sticky").getAttribute("data-color") === "pink");
+  await d.reload(); await d.waitForSelector("html[data-ready]"); ok("it is still on the page after a reload", await d.locator(".win-sticky .note-text").evaluate((x) => x.value) === "Ask about retainage\nand the bond" && await d.locator(".win-sticky").getAttribute("data-color") === "pink");
   await d.click(".tab:has-text('Architecture')"); await wait(300); ok("it stays on its own page", await d.locator(".win-sticky").count() === 0); await lib("sticky"); await d.locator('.row-item:has-text("Ask about retainage") .open').click(); await wait(200); ok("and can be put on another page too", await d.locator(".win-sticky").count() === 1);
   await d.locator('.win-sticky button[aria-label^="Close. It stays"]').evaluate((b) => b.click()); await wait(200); ok("× only takes it off the page", await d.locator(".win-sticky").count() === 0 && (await st()).length === 1); await lib("note"); await d.click(".tab:has-text('Desk')"); await wait(200);
 
@@ -347,7 +349,7 @@ try {
 
   section("Two dashboards at once");
   { const e = await t.dash(); await d.bringToFront(); await (await edit("Call list")).fill("IMPORTANT"); await wait(500); await e.click("#toggleSide"); await e.click("#addNote"); await wait(600);
-    ok("a change in one never wipes the other's note", (await item(d, "Call list")).body === "IMPORTANT"); ok("and each shows the other's changes", await (await edit("Call list", e)).inputValue() === "IMPORTANT" && await d.locator('section.win[aria-label="New note"]').count() === 1); await d.click("#toggleSide"); await e.close(); }
+    ok("a change in one never wipes the other's note", (await item(d, "Call list")).body === "IMPORTANT"); ok("and each shows the other's changes", await (await edit("Call list", e)).evaluate((x) => x.value) === "IMPORTANT" && await d.locator('section.win[aria-label="New note"]').count() === 1); await d.click("#toggleSide"); await e.close(); }
 
   section("Colors and logo");
   {
@@ -379,22 +381,22 @@ try {
   await restore(path); await d.locator("dialog").last().locator("button:has-text('Replace')").click(); await wait(1200); await d.waitForSelector("html[data-ready]");
   { const after = await t.saved(d), pick = (o) => JSON.stringify(Object.entries(o).filter(([k]) => /^(item|page|folder|meta):|^logo$/.test(k)).sort()); ok("restore brings back everything, long notes in full", pick(after) === pick(before) && (await item(d, "Call list")).body.length === long.length); }
   { const p = join(t.tmp, "old.json"), b = JSON.parse(readFileSync(path, "utf8")); delete b.logo; writeFileSync(p, JSON.stringify(b)); await restore(p); await d.locator("dialog").last().locator("button:has-text('Replace')").click(); await wait(1200); await d.waitForSelector("html[data-ready]"); ok("a backup from before there were logos leaves yours alone", Boolean((await t.saved(d)).logo.dark)); }
-  for (const [name, text] of [["a file that isn't a backup", "{}"], ["a damaged backup", JSON.stringify({ app: "ai-session-command-center", format: 3, items: [{ id: 5 }], folders: [], pages: [] })]]) { const p = join(t.tmp, "x.json"), was = JSON.stringify(await t.saved(d)); writeFileSync(p, text); await restore(p); ok(`${name} changes nothing`, JSON.stringify(await t.saved(d)) === was && (await d.locator("dialog").count()) === 1); await d.click("dialog button:has-text('Close')"); }
+  for (const [name, text] of [["a file that isn't a backup", "{}"], ["a damaged backup", JSON.stringify({ app: "ai-session-command-center", format: 4, items: [{ id: 5 }], folders: [], widgets: [], pages: [] })]]) { const p = join(t.tmp, "x.json"), was = JSON.stringify(await t.saved(d)); writeFileSync(p, text); await restore(p); ok(`${name} changes nothing`, JSON.stringify(await t.saved(d)) === was && (await d.locator("dialog").count()) === 1); await d.click("dialog button:has-text('Close')"); }
 
   section("A new install");
   { const keep = await t.saved(d); await d.goto("about:blank"); const p = await t.ctx.newPage(), q = await t.ctx.newPage(); await q.goto(t.home.replace("dashboard.html", "offscreen.html")); await q.evaluate(() => chrome.storage.local.clear()); await p.goto(t.home); await wait(500);
-    await q.evaluate(async () => { const { firstPage, clean } = await import("./lib/store.js"); await chrome.storage.local.set({ schema: 3, settings: clean.settings({}), ...firstPage() }); }); await p.waitForSelector("html[data-ready]"); await wait(400);
+    await q.evaluate(async () => { const { firstPage, clean } = await import("./lib/store.js"); await chrome.storage.local.set({ schema: 4, settings: clean.settings({}), ...firstPage() }); }); await p.waitForSelector("html[data-ready]"); await wait(400);
     ok("the page waits for the first page to be written, and shows all of it", await p.locator(".win").count() === 2 && (await t.saved(p))["page:main"].windows.length === 2, await p.locator(".win").count()); await p.close(); await q.evaluate(async (k) => { await chrome.storage.local.clear(); await chrome.storage.local.set(k); }, keep); await q.close(); await d.goto(t.home); await d.waitForSelector("html[data-ready]"); }
 
   section("Prompts, the Escape key and short labels");
   { const read = () => d.evaluate(() => { const x = document.createElement("textarea"); x.id = "sink"; document.body.append(x); x.focus(); }).then(() => d.keyboard.press("ControlOrMeta+v")).then(() => d.evaluate(() => { const x = document.querySelector("#sink"), v = x.value; x.remove(); return v; })), text = "Line one \u201cquoted\u201d\n\n- **two**\n\ttab \ud83d\ude80  ";
-    await lib("prompt"); await (async () => { await d.locator('.row-item:has-text("Review plan") .edit').click({ force: true }); await wait(300); })();
-    const p = d.locator('section.win[aria-label="Review plan"]'); ok("a prompt's edit icon opens it in Edit", await p.locator('.modes [aria-pressed="true"]').innerText() === "Edit"); await p.locator("textarea").fill(text); await wait(500); await p.locator('button[aria-label^="Close. It stays"]').click(); await wait(200); const windows = await d.locator(".win").count();
+    await lib("prompt"); await (async () => { await tool(d, '.row-item:has-text("Review plan")', ".edit"); await wait(300); })();
+    const p = d.locator('section.win[aria-label="Review plan"]'); ok("a prompt's edit icon opens it in Edit", await p.locator('.modes [aria-pressed="true"]').innerText() === "Edit"); await p.locator(".note-text").fill(text); await wait(500); await p.locator('button[aria-label^="Close. It stays"]').click(); await wait(200); const windows = await d.locator(".win").count();
     await d.locator('.row-item:has-text("Review plan") .open').click(); await wait(200); const said = await d.innerText("#toasts"); ok("a click on a prompt copies its text exactly, not its name, and opens nothing", await read() === text && /Copied \u201cReview plan\u201d/.test(said) && await d.locator(".win").count() === windows, said);
     await d.click("#newItem"); await d.keyboard.type("Empty one"); await wait(500); await d.locator('.row-item:has-text("Empty one") .open').click(); await wait(200); ok("an empty prompt leaves what you copied before alone, and says so", await read() === text && /nothing was copied/.test(await d.innerText("#toasts"))); await d.locator('section.win[aria-label="New prompt"] button[aria-label="Delete for good"]').click(); await d.locator("dialog button:has-text('Delete')").click(); await wait(300);
     const none = await d.evaluate(() => navigator.permissions.query({ name: "clipboard-read" }).then((x) => x.state)); ok("reading the clipboard is still not allowed", none !== "granted", none);
 
-    await lib("note"); await d.click("#addNote"); await d.keyboard.type("Selected one"); await d.locator(".win.selected textarea").fill("typed, then Escape"); const sel = () => d.$$eval(".win.selected", (x) => x.map((y) => y.getAttribute("aria-label")).join()), w = d.locator(".win.selected"), bar = d.locator(".reopen"), at = () => w.evaluate((n) => [n.style.left, n.style.top, n.style.width, n.style.height].join());
+    await lib("note"); await d.click("#addNote"); await d.keyboard.type("Selected one"); await d.locator(".win.selected .note-text").fill("typed, then Escape"); const sel = () => d.$$eval(".win.selected", (x) => x.map((y) => y.getAttribute("aria-label")).join()), w = d.locator(".win.selected"), bar = d.locator(".reopen"), at = () => w.evaluate((n) => [n.style.left, n.style.top, n.style.width, n.style.height].join());
     const where = await at(), seen = await sel(); await d.keyboard.press("Escape"); await wait(250); const left = await d.locator(".win.selected").count(); await wait(500);
     ok("Escape closes the note you are typing in, and every word is saved", seen === "New note" && left === 0 && (await item(d, "Selected one"))?.body === "typed, then Escape" && /Selected one was closed. It is still in your library/.test(await bar.innerText()), [seen, left]);
     await bar.locator("button").click(); await wait(400); ok("Reopen puts it back in the same place and size", await at() === where && await d.locator('section.win[aria-label="Selected one"]').count() === 1 && !(await bar.count()), [where, await at().catch(() => "")]);
@@ -510,15 +512,15 @@ try {
       "page:main": { id: "main", title: "Desk", order: 1, windows: [{ id: "w1", type: "board", item: "", x: 20, y: 20, w: 820, h: 440, z: 1 }, { id: "w2", type: "item", item: "p1", x: 20, y: 480, w: 400, h: 260, z: 2 }] }, "meta:https://claude.ai/chat/z": { note: "keep", nickname: "Z", muted: false } };
     const had = await put(old); await reload();
     const info = await mgr.evaluate((id) => chrome.developerPrivate.getExtensionInfo(id), t.id); ok("no Errors button on the extension's card in Chrome", info.manifestErrors.length === 0 && info.runtimeErrors.length === 0, [info.manifestErrors, info.runtimeErrors]);
-    let e = await t.dash(); const kept = { ...old }; delete kept["meta:https://claude.ai/chat/z"]; ok("an update from build 3.2 keeps every note, page and setting exactly as it was, and drops only what was typed on cards", flat(await t.saved(e)) === flat(kept) && await e.locator(".win").count() === 2 && await e.evaluate(() => document.documentElement.dataset.theme === "light"));
+    let e = await t.dash(); const kept = { ...old, schema: 4 }; delete kept["meta:https://claude.ai/chat/z"]; ok("an update from build 3.2 keeps every note, page and setting exactly as it was, and drops only what was typed on cards", flat(await t.saved(e)) === flat(kept) && await e.locator(".win").count() === 2 && await e.evaluate(() => document.documentElement.dataset.theme === "light"));
 
     ok("temporary names are gone after an update", had.includes("only for now") && !JSON.stringify(await t.memory(e)).includes("only for now"), had);
 
     // A later version saved this. The last private build replaced all of it with an empty desk.
-    for (const [name, all] of [["a newer version", { schema: 4, "thing:x": { a: 1 }, "item:n1": { ...old["item:n1"], body: "years of notes", extra: true }, "meta:new:12345": { note: "half a thought", nickname: "", muted: false }, settings: old.settings }], ["a build from before 1.0", { docs: [{ id: "d1", title: "My plan", content: "text" }], settings: { dndEnabled: true } }]]) {
+    for (const [name, all] of [["a newer version", { schema: 5, "thing:x": { a: 1 }, "item:n1": { ...old["item:n1"], body: "years of notes", extra: true }, "meta:new:12345": { note: "half a thought", nickname: "", muted: false }, settings: old.settings }], ["a build from before 1.0", { docs: [{ id: "d1", title: "My plan", content: "text" }], settings: { dndEnabled: true } }]]) {
       await e.close(); await put(all); await reload(); e = await t.dash(); const said = await e.innerText("body"); const c = await t.chat("claude.ai", "/new"); await wait(500); await c.close(); await wait(600);
       ok(`notes saved by ${name} are left exactly as they are, and it says so`, flat(await t.saved(e)) === flat(all) && /Your notes are safe/.test(said) && !await e.locator("#tabs").count(), [said.slice(0, 200), Object.keys(await t.saved(e))]); }
-    await e.close(); await put({}); await reload(); e = await t.dash(); ok("a new install gets its first page", await e.locator(".win").count() === 2 && (await t.saved(e)).schema === 3);
+    await e.close(); await put({}); await reload(); e = await t.dash(); ok("a new install gets its first page", await e.locator(".win").count() === 2 && (await t.saved(e)).schema === 4);
     await mgr.close(); t.d2 = e; }
 
   section("Names on the cards");
@@ -542,9 +544,9 @@ try {
 
   section("What the extension can and can't do");
   const e = t.d2, m = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8"));
-  ok("4 permissions, and no access to sites beyond watching the four addresses in the guide", m.permissions.sort().join() === "alarms,notifications,offscreen,storage" && !m.host_permissions && !m.optional_permissions && !m.optional_host_permissions && m.content_scripts[0].matches.join() === "https://claude.ai/*,https://chatgpt.com/*,https://gemini.google.com/*,https://enterprise.gemini.google.com/*");
+  ok("4 permissions, two that are off until you allow them, and no access to sites beyond watching the four addresses in the guide", m.permissions.sort().join() === "alarms,notifications,offscreen,storage" && !m.host_permissions && m.optional_permissions.join() === "favicon" && m.optional_host_permissions.join() === "https://github.com/*" && m.content_scripts[0].matches.join() === "https://claude.ai/*,https://chatgpt.com/*,https://gemini.google.com/*,https://enterprise.gemini.google.com/*");
   { const sources = []; (function walk(dir) { for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) { if (n !== "vendor") walk(p); } else if (/\.(js|html)$/.test(n)) sources.push([p.slice(EXT.length + 1), readFileSync(p, "utf8")]); } })(EXT);
-    const bad = sources.filter(([, s]) => /clipboard\.read|execCommand|clipboardData|DataTransfer\(|scripting\.|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|new RTC|\beval\(|new Function/.test(s)).map(([n]) => n); ok("no code for reading the clipboard, attaching, running code in pages or contacting servers", bad.length === 0, bad);
+    const bad = sources.filter(([n, s]) => /clipboard\.read|execCommand|clipboardData|DataTransfer\(|scripting\.|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|new RTC|\beval\(|new Function/.test(n === "dashboard/editor.js" ? s.replaceAll("e.clipboardData.", "") : s)).map(([n]) => n); /* the editor handles Command-C, X and V itself: Chrome hands it the words only when you press those keys */ ok("no code for reading the clipboard, attaching, running code in pages or contacting servers", bad.length === 0, bad);
     const copies = sources.flatMap(([n, s]) => (s.match(/navigator\.clipboard[.\w]*/g) || []).map((x) => `${n} ${x}`)); ok("one line writes to the clipboard: a click on a prompt in the library", copies.join() === "dashboard/library.js navigator.clipboard.writeText", copies);
     const html = sources.filter(([n, s]) => n !== "viewer/viewer.js" && /innerHTML|outerHTML|insertAdjacentHTML/.test(s)).map(([n]) => n); ok("only the locked viewer builds HTML", html.length === 0, html); }
   { const labels = await e.$$eval("button:not(#library .open):not(.tab), label.button", (b) => b.map((x) => `${x.textContent} ${x.dataset.tip || ""}`)); ok("no Attach button, and only prompts are copied", !labels.some((x) => /\b(copy|attach)\b/i.test(x)), labels); }

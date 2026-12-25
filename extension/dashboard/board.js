@@ -1,6 +1,7 @@
 /**
  * dashboard/board.js: the Kanban board. It updates by itself whenever background.js records a change.
  * A card you are typing in keeps its place until you leave it.
+ * A GitHub tab has a card too, if you allowed that in Settings. "chat" below then means that tab.
  */
 import { el, ago, icon, iconButton, setIcon } from "./ui.js";
 import { state } from "../lib/store.js";
@@ -14,6 +15,12 @@ const boards = new Set();
 const unsent = new Set();
 const ask = (msg) => chrome.runtime.sendMessage(msg).catch(() => ({ ok: false }));
 const flushTemps = () => { for (const fn of [...unsent]) fn(); };
+const isGitHub = (c) => c?.site === "github";
+/** What stands at the top right of a card: for a run on GitHub how it went, for a chat the button it waits on. */
+function sinceText(c) {
+  if (!isGitHub(c)) return c.status === "attention" && c.detail ? `waiting on “${c.detail}”, ${ago(c.since)}` : ago(c.since);
+  return c.detail ? `${c.detail.startsWith("unknown:") ? "no result yet" : c.detail}, ${ago(c.since)}` : ago(c.since);
+}
 const tempOf = (key) => temps[key] || { name: "", muted: false };
 
 /** The chat beside the page, as last seen. Its tile is gone by the time Chrome says that its tab was closed. */
@@ -44,7 +51,7 @@ function card(tabId) {
     if (timer) send();
     if (beside() === tabId) return ask({ type: "PUT_BACK" });
     if (!(await ask({ type: "GO_TO", tabId, beside: state.settings.openIn === "beside" })).beside) return;
-    openPaste(title(), { byItself: true }); showTip();
+    if (isGitHub(now())) showTip("page"); else { openPaste(title(), { byItself: true }); showTip(); }
     setTimeout(() => root.scrollIntoView({ block: "nearest", inline: "nearest" }), 500); // the page has become narrow, so its tile may have moved out of sight
   } }, goIcon, goText);
   const full = el("button", { type: "button", class: "full", tip: "Open in full tab", "aria-label": "Open in full tab", onclick: () => { if (timer) send(); ask({ type: "FULL_TAB", tabId }); } }, icon("fullTab"), el("span", { textContent: "Full tab" }));
@@ -60,13 +67,13 @@ function card(tabId) {
     const { muted } = tempOf(key);
     root.dataset.status = c.status; root.dataset.site = c.site;
     site.textContent = c.label;
-    since.textContent = c.status === "attention" && c.detail ? `waiting on “${c.detail}”, ${ago(c.since)}` : ago(c.since);
+    since.textContent = sinceText(c); if (c.detail?.startsWith("unknown:")) since.dataset.tip = `GitHub shows the icon “${c.detail.slice(8)}”. If the run is going or has ended, please report that name.`; else delete since.dataset.tip;
     if (name.textContent !== c.title) name.textContent = c.title;
-    setIcon(mute, muted ? "bellOff" : "bell", muted ? "Unmute this chat" : "Mute this chat"); mute.setAttribute("aria-pressed", String(muted));
+    const it = isGitHub(c) ? "page" : "chat"; setIcon(mute, muted ? "bellOff" : "bell", `${muted ? "Unmute" : "Mute"} this ${it}`); mute.setAttribute("aria-pressed", String(muted));
     const here = beside() === c.tabId; root.dataset.beside = here ? "yes" : "no"; if (here) root.setAttribute("aria-current", "true"); else root.removeAttribute("aria-current");
     const tab = state.settings.openIn === "tab", pic = here ? "close" : tab ? "fullTab" : "beside";
-    goText.textContent = here ? "Close chat" : "Go to chat"; if (goIcon.firstChild?.dataset.name !== pic) goIcon.replaceChildren(icon(pic));
-    go.dataset.tip = here ? "Close it here. Its tab stays open" : tab ? "Open this chat's tab" : "Open beside the board"; go.setAttribute("aria-label", goText.textContent); full.hidden = !here;
+    goText.textContent = `${here ? "Close" : "Go to"} ${it}`; if (goIcon.firstChild?.dataset.name !== pic) goIcon.replaceChildren(icon(pic));
+    go.dataset.tip = here ? "Close it here. Its tab stays open" : tab ? `Open this ${it}'s tab` : "Open beside the board"; go.setAttribute("aria-label", goText.textContent); full.hidden = !here;
   } };
 }
 

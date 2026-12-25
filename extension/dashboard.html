@@ -11,19 +11,26 @@
 <body>
   <header class="top">
     <button id="toggleSide" type="button" data-tip="Show or hide the library" aria-expanded="true" aria-controls="side">Library</button>
-    <nav id="tabs" role="tablist" aria-label="Pages"></nav>
-    <button id="newPage" type="button" class="plain" data-tip="Create new page">New page</button>
+    <div class="strip">
+      <nav id="tabs" role="tablist" aria-label="Pages"></nav>
+      <button id="newPage" type="button" data-icon="plus" data-tip="Create new page" aria-label="Create new page"></button>
+      <nav id="widgets" aria-label="Widgets"></nav>
+    </div>
     <span class="grow"></span>
     <button id="alerts" type="button" data-tip="Turn alerts on or off"></button>
     <button id="toggleTheme" type="button" data-tip="Switch between dark and light">Dark</button>
-    <button id="openSettings" type="button" data-tip="Alerts, sounds, colors, shortcuts and backup">Settings</button>
+    <button id="openSettings" type="button" data-tip="Alerts, GitHub, widgets, sounds, colors and backup">Settings</button>
+    <button id="openHelp" type="button" data-tip="Help: how to do each thing, and what is new" aria-label="Help">?</button>
   </header>
 
   <div class="shell">
     <aside id="side" aria-label="Library">
       <div id="kinds" role="tablist" aria-label="Library section">
       </div>
-      <input id="find" type="search" placeholder="Search" aria-label="Search the library">
+      <div class="find-row">
+        <input id="find" type="search" placeholder="Search" aria-label="Search the library">
+        <button id="sort" type="button" class="ib" data-tip="Sort the library" aria-label="Sort the library" aria-haspopup="dialog"></button>
+      </div>
       <ul id="library"></ul>
       <div class="side-acts">
         <button id="newItem" type="button" class="ib"></button>
@@ -35,13 +42,14 @@
 
     <main>
       <div class="tools" role="toolbar" aria-label="Add to this page">
-        <button id="addDiagram" type="button" class="primary" data-icon="diagramAdd" aria-label="Paste a diagram" data-tip="Create new diagram from pasted text"><span>Paste a diagram</span></button>
-        <button id="addBoard" type="button" data-icon="board" aria-label="Kanban board" data-tip="Add the Kanban board to this page"><span>Kanban board</span></button>
-        <button id="addNote" type="button" data-icon="noteAdd" aria-label="New note" data-tip="Create new note"><span>New note</span></button>
-        <button id="addSticky" type="button" data-icon="stickyAdd" aria-label="Sticky note" data-tip="Create new sticky note"><span>Sticky note</span></button>
+        <button id="addBoard" type="button" class="primary" data-icon="board" aria-label="Kanban board" data-tip="Kanban board: add it to this page, or show it"></button>
+        <button id="addDiagram" type="button" class="primary" data-icon="diagramAdd" aria-label="Paste a diagram" data-tip="Paste a diagram"></button>
+        <button id="addNote" type="button" class="primary" data-icon="noteAdd" aria-label="New note" data-tip="New note"></button>
+        <button id="addSticky" type="button" class="primary" data-icon="stickyAdd" aria-label="New sticky note" data-tip="New sticky note"></button>
+        <button id="addWidget" type="button" class="primary" data-icon="widgetAdd" aria-label="New widget" data-tip="New widget: open a website from here"></button>
         <span class="grow"></span>
-        <button id="tidy" type="button" data-icon="tidy" aria-label="Tidy up" data-tip="Line up the windows in rows"><span>Tidy up</span></button>
-        <button id="editPage" type="button" data-icon="pencil" aria-label="Rename or delete page" data-tip="Rename or delete this page"><span>Rename or delete page</span></button>
+        <button id="tidy" type="button" data-icon="tidy" aria-label="Tidy up" data-tip="Tidy up: line up the windows in rows"></button>
+        <button id="editPage" type="button" data-icon="pencil" aria-label="Rename or delete page" data-tip="Rename or delete this page"></button>
       </div>
       <div id="desk" class="desk">
         <div id="mat"></div>

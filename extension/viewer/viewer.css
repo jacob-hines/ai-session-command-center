@@ -17,7 +17,8 @@ h1, h2, h3, h4, h5, h6 { line-height: 1.24; margin: 1.15em 0 0.4em; }
 p, ul, ol, blockquote, table, pre, figure { margin: 0 0 0.85em; }
 ul, ol { padding-left: 1.5em; }
 li.task { list-style: none; margin-left: -1.2em; }
-li.task input { margin: 0 0.45em 0 0; vertical-align: -1px; accent-color: var(--done); }
+li.task input { width: 15px; height: 15px; margin: 0 0.5em 0 0; vertical-align: -2px; accent-color: var(--done); } li.task input:enabled { cursor: pointer; }
+li.task:has(> input:checked, > p > input:checked):not(:has(ul, ol)) { color: var(--soft); text-decoration: line-through; }
 a { color: var(--link); }
 [data-url] { cursor: pointer; text-decoration: underline; }
 blockquote { margin-left: 0; padding-left: 13px; border-left: 3px solid var(--accent); color: var(--soft); }

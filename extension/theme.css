@@ -65,10 +65,11 @@
   --parked: #9b9385;
 
   /* AI colors: the bar and the button, words, and the tile behind them. "-on" is for words on the full color: the tile of the chat that is open */
-  --prov-claude-on: #14120f; --prov-openai-on: #14120f; --prov-gemini-on: #14120f;
+  --prov-claude-on: #14120f; --prov-openai-on: #14120f; --prov-gemini-on: #14120f; --prov-github-on: #14120f;
   --prov-claude: #e4a373; --prov-claude-text: #e4a373; --prov-claude-tile: #413529;
   --prov-openai: #6ec499; --prov-openai-text: #6ec499; --prov-openai-tile: #2d3a30;
   --prov-gemini: #8db7e8; --prov-gemini-text: #8db7e8; --prov-gemini-tile: #33383d;
+  --prov-github: #b9a0f2; --prov-github-text: #b9a0f2; --prov-github-tile: #3a3346;
 
   /* The message about closing a chat: the opposite of the page, so it can't be missed */
   --loud: #d3ab6c; --loud-ink: #17130c; --loud-soft: #3b2f1b; --loud-act: #17130c; --loud-act-ink: #f6ead4;
@@ -146,10 +147,11 @@
   --parked: #635e55;
 
   /* AI colors: as above */
-  --prov-claude-on: #ffffff; --prov-openai-on: #ffffff; --prov-gemini-on: #ffffff;
+  --prov-claude-on: #ffffff; --prov-openai-on: #ffffff; --prov-gemini-on: #ffffff; --prov-github-on: #ffffff;
   --prov-claude: #9a4d1e; --prov-claude-text: #9a4d1e; --prov-claude-tile: #f0e5dd;
   --prov-openai: #1f6342; --prov-openai-text: #1f6342; --prov-openai-tile: #e0e8e1;
   --prov-gemini: #2a5b8c; --prov-gemini-text: #2a5b8c; --prov-gemini-tile: #e2e7eb;
+  --prov-github: #6343a6; --prov-github-text: #6343a6; --prov-github-tile: #e9e3f2;
 
   /* The message about closing a chat */
   --loud: #1d1a16; --loud-ink: #f8f3e9; --loud-soft: #cfc6b6; --loud-act: #d3ab6c; --loud-act-ink: #17130c;

@@ -15,16 +15,17 @@ export const closeChat = () => chrome.runtime.sendMessage({ type: "PUT_BACK" }).
 /* ---------- the reminder ---------- */
 let tip = null, watch = 0;
 function hideTip() { clearInterval(watch); tip?.remove(); tip = null; }
-export function showTip() {
+/** what: "chat", or "page" for a GitHub tab. */
+export function showTip(what = "chat") {
   hideTip();
   if (!state.settings.closeTip) return;
   const never = el("input", { type: "checkbox", onchange: () => { state.settings.closeTip = !never.checked; save("settings", state.settings); } });
   // Escape reaches this page only while the cursor is on its side, and a selected window comes first. The hint shows only when the key would close the chat.
   const esc = el("kbd", { textContent: "Esc" }), hint = () => { esc.hidden = !document.hasFocus() || Boolean(document.querySelector(".win.selected")); };
   tip = el("section", { class: "loud tip", role: "status" },
-    el("strong", { textContent: "Done with this chat? Close it here." }),
-    el("p", { textContent: "Don't use the small × at the bottom of the chat. It closes the whole tab, and the chat leaves your board." }),
-    el("div", { class: "row" }, el("button", { type: "button", class: "act", onclick: () => { hideTip(); closeChat(); } }, "Close chat", esc), el("label", { class: "check" }, never, "Don't show this again")),
+    el("strong", { textContent: `Done with this ${what}? Close it here.` }),
+    el("p", { textContent: `Don't use the small × at the bottom of the ${what}. It closes the whole tab, and the ${what} leaves your board.` }),
+    el("div", { class: "row" }, el("button", { type: "button", class: "act", onclick: () => { hideTip(); closeChat(); } }, `Close ${what}`, esc), el("label", { class: "check" }, never, "Don't show this again")),
     iconButton("close", "Close this message", hideTip, { class: "plain" }));
   $("loud").append(tip); hint(); watch = setInterval(hint, 300);
 }
@@ -33,9 +34,9 @@ export function showTip() {
 let closeSelected = () => false;
 /** pages.js says how to close the selected note, prompt, diagram or sticky note. `fn` answers whether there was one. */
 export const closesSelected = (fn) => { closeSelected = fn; };
-/** One thing at a time: an open dialog closes itself, then what is selected, then the chat beside the board. Otherwise nothing. */
+/** One thing at a time: an open dialog or menu closes itself, then what is selected, then the chat beside the board. Otherwise nothing. */
 export function escape() {
-  if (document.querySelector("dialog[open]") || closeSelected() || !beside()) return;
+  if (document.querySelector("dialog[open], .menu:popover-open") || closeSelected() || !beside()) return;
   hideTip(); closeChat();
 }
 

@@ -74,7 +74,7 @@ const JS = [
   [warn, "external-messages", /onMessageExternal|onConnectExternal/, "Check the sender against an exact list."],
   [warn, "cookie-access", /document\.cookie|chrome\.cookies/, "Never read sign-in cookies."],
   [warn, "cross-site-cookies", /credentials\s*:\s*["'`]include/, "Sends sign-in cookies. Check that the address is fixed, never taken from a page."],
-  [warn, "postmessage-any", /postMessage\s*\([^)]*["'`]\*["'`]/, "Name the exact receiver."],
+  [warn, "postmessage-any", /postMessage\s*\(.*["'`]\*["'`]/, "Name the exact receiver."],
   [warn, "auto-submit", /\.submit\s*\(\s*\)|requestSubmit\s*\(/, "Submitting must be the person's own click."]
 ];
 // Chrome's policy covers the extension's own pages, not scripts inside websites: those follow the website's rules, so they

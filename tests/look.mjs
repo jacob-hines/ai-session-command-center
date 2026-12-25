@@ -17,14 +17,15 @@ await c.evaluate(() => { document.title = "Cost codes"; const x = document.creat
 await working(a, true); await wait(2500); await d.bringToFront();
 await d.click("#newPage"); await d.fill("dialog input:not([type=checkbox])", "Architecture"); await d.check("dialog label:has-text('Kanban board') input"); await d.click("dialog button:has-text('Create page')");
 await add("Upload flow", slip.parens); await add("Drawn with characters", ascii);
-await d.click("#addNote"); await d.keyboard.type("Questions"); await d.locator(".win-note textarea.note-text").last().fill("# Ask\n- Who owns the queue?\n- Is the bucket private?");
+await d.click("#addNote"); await d.keyboard.type("Questions"); await d.locator(".win-note .note-text").last().fill("# Ask\n- [x] Who owns the queue?\n- [ ] Is the bucket private?");
 await d.click("#tidy"); await d.click("#addSticky"); await d.keyboard.type("Check the retry rule"); await wait(1500);
 for (const name of ["light", "dark"]) {
   await theme(name); await wait(1500); await d.screenshot({ path: join(out, `${name}-1-page.png`) });
   await d.click("#addDiagram"); await d.fill("dialog textarea", slip.braces); await wait(1500); await d.screenshot({ path: join(out, `${name}-2-paste.png`) }); await d.keyboard.press("Escape");
   await d.click("#openSettings"); await wait(400); await d.screenshot({ path: join(out, `${name}-3-settings.png`) }); await d.keyboard.press("Escape");
+  await d.click("#openHelp"); await wait(400); await d.screenshot({ path: join(out, `${name}-4-help.png`) }); await d.click('dialog button[aria-label="Close Help"]');
 }
-await d.setViewportSize({ width: 820, height: 700 }); await wait(500); await d.screenshot({ path: join(out, "dark-4-small-window.png") });
+await d.setViewportSize({ width: 820, height: 700 }); await wait(500); await d.screenshot({ path: join(out, "dark-5-small-window.png") });
 await t.ctx.close();
 console.log(`Pictures are in ${out}`);
 process.exit(0);
